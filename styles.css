@@ -74,3 +74,15 @@
   border-color: var(--accent);
   color: var(--accent);
 }
+
+.game-card .card-bottom{flex-direction:column;align-items:flex-start;gap:8px}
+.game-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.details-button{padding:8px 13px;border:1px solid var(--border);border-radius:8px;background:var(--surface-raised);color:var(--text);font-size:14px;font-weight:600}
+.details-button:hover{border-color:var(--accent);color:var(--accent)}
+.game-details{width:min(480px,calc(100% - 32px));max-height:calc(100% - 32px);padding:clamp(20px,5vw,32px);border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text)}
+.game-details::backdrop{background:#100e18b8}
+.game-details h2{margin:0 0 12px}
+.game-details p,.game-details dd{color:var(--muted)}
+.game-details dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:20px 0}
+.game-details dt{font-weight:600}
+.game-details dd{margin:0}

@@ -33,6 +33,7 @@ document.title = `${config.name} · A little space for games`;
 document.querySelector('#site-intro').textContent = config.intro;
 document.querySelector('#copyright').textContent = `© ${new Date().getFullYear()} ${config.name}`;
 const grid = document.querySelector('#game-grid');
+const detailsDialog = document.querySelector('#game-details');
 const renderedGames = [];
 function element(tag, className, text) { const node = document.createElement(tag); node.className = className; if (text) node.textContent = text; return node; }
 config.games.forEach(game => {
@@ -64,7 +65,28 @@ config.games.forEach(game => {
     body.append(tagList);
   }
   const bottom = element('div', 'card-bottom');
-  bottom.append(link, element('span', 'platform-note', 'Opens on Unity Play'));
+  const actions = element('div', 'game-actions');
+  actions.append(link);
+  const details = element('button', 'details-button', 'Details');
+  details.type = 'button';
+  details.setAttribute('aria-label', `Details about ${game.title}`);
+  details.setAttribute('aria-haspopup', 'dialog');
+  details.addEventListener('click', () => {
+    detailsDialog.querySelector('h2').textContent = game.title;
+    detailsDialog.querySelector('.details-description').textContent = game.details?.description || game.description;
+    const facts = detailsDialog.querySelector('dl');
+    facts.replaceChildren();
+    for (const [label, value] of [
+      ['Players', game.details?.players],
+      ['Modes', game.details?.modes],
+      ['Platform', game.platform]
+    ]) {
+      if (value) facts.append(element('dt', '', label), element('dd', '', value));
+    }
+    detailsDialog.showModal();
+  });
+  actions.append(details);
+  bottom.append(actions, element('span', 'platform-note', 'Opens on Unity Play'));
   body.append(bottom); card.append(cover, body); grid.append(card);
   renderedGames.push({ card, tags });
   if (images.length > 1) createSlideshow(card, cover, images, game.title);

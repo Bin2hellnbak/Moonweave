@@ -89,3 +89,6 @@
 
 .details-media{position:relative;margin-bottom:18px;border-radius:12px;overflow:hidden}
 .details-tags .game-tags{margin:12px 0 0}
+
+html:has(.game-details[open]),body:has(.game-details[open]){overflow:hidden}
+.game-details{overflow-y:auto;overscroll-behavior:contain}

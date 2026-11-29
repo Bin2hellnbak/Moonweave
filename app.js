@@ -37,6 +37,21 @@ const detailsDialog = document.querySelector('#game-details');
 const detailsMedia = detailsDialog.querySelector('.details-media');
 const detailsTags = detailsDialog.querySelector('.details-tags');
 let stopDetailsSlideshow;
+function isDetailsBackdrop(event) {
+  const box = detailsDialog.getBoundingClientRect();
+  return event.target === detailsDialog &&
+    (event.clientX < box.left || event.clientX >= box.right ||
+     event.clientY < box.top || event.clientY >= box.bottom);
+}
+
+let startedOnDetailsBackdrop = false;
+detailsDialog.addEventListener('pointerdown', event => {
+  startedOnDetailsBackdrop = isDetailsBackdrop(event);
+});
+detailsDialog.addEventListener('click', event => {
+  if (startedOnDetailsBackdrop && isDetailsBackdrop(event)) detailsDialog.close();
+  startedOnDetailsBackdrop = false;
+});
 detailsDialog.addEventListener('close', () => {
   if (!detailsDialog.open) stopDetailsSlideshow?.();
 });

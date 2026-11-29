@@ -86,3 +86,6 @@
 .game-details dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:20px 0}
 .game-details dt{font-weight:600}
 .game-details dd{margin:0}
+
+.details-media{position:relative;margin-bottom:18px;border-radius:12px;overflow:hidden}
+.details-tags .game-tags{margin:12px 0 0}

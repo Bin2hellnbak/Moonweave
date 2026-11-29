@@ -34,6 +34,12 @@ document.querySelector('#site-intro').textContent = config.intro;
 document.querySelector('#copyright').textContent = `© ${new Date().getFullYear()} ${config.name}`;
 const grid = document.querySelector('#game-grid');
 const detailsDialog = document.querySelector('#game-details');
+const detailsMedia = detailsDialog.querySelector('.details-media');
+const detailsTags = detailsDialog.querySelector('.details-tags');
+let stopDetailsSlideshow;
+detailsDialog.addEventListener('close', () => {
+  if (!detailsDialog.open) stopDetailsSlideshow?.();
+});
 const renderedGames = [];
 function element(tag, className, text) { const node = document.createElement(tag); node.className = className; if (text) node.textContent = text; return node; }
 config.games.forEach(game => {
@@ -83,6 +89,19 @@ config.games.forEach(game => {
     ]) {
       if (value) facts.append(element('dt', '', label), element('dd', '', value));
     }
+    stopDetailsSlideshow?.();
+    const preview = cover.cloneNode(true);
+    const slides = [...preview.querySelectorAll('.cover-image')];
+    slides.forEach((image, index) => {
+      image.classList.toggle('is-active', index === 0 && slides.length > 1);
+      image.setAttribute('aria-hidden', String(index !== 0));
+    });
+    detailsMedia.replaceChildren(preview);
+    const tagList = body.querySelector('.game-tags');
+    detailsTags.replaceChildren(...(tagList ? [tagList.cloneNode(true)] : []));
+    stopDetailsSlideshow = slides.length > 1
+      ? createSlideshow(detailsMedia, preview, slides, game.title)
+      : undefined;
     detailsDialog.showModal();
   });
   actions.append(details);
@@ -200,4 +219,10 @@ function createSlideshow(card, cover, images, title) {
   document.addEventListener('visibilitychange', schedule);
   card.addEventListener('slideshowvisibilitychange', schedule);
   schedule();
+  return () => {
+    clearTimeout(timer);
+    reducedMotion.removeEventListener('change', schedule);
+    document.removeEventListener('visibilitychange', schedule);
+    card.removeEventListener('slideshowvisibilitychange', schedule);
+  };
 }

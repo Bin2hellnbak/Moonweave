@@ -3,6 +3,7 @@
   const status = document.getElementById('music-status');
   const tracks = ['assets/midnight-archive.mp3', 'assets/midnight-archive-2.mp3'];
   const audio = new Audio();
+  audio.volume = 0.5;
   audio.preload = 'none';
 
   let trackIndex = Math.floor(Math.random() * tracks.length);

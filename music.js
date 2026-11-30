@@ -1,7 +1,7 @@
 (() => {
   const button = document.getElementById('music-toggle');
   const status = document.getElementById('music-status');
-  const tracks = ['assets/midnight-archive.mp3', 'assets/midnight-archive-2.mp3'];
+  const tracks = ['assets/music/midnight-archive.mp3', 'assets/music/midnight-archive-2.mp3'];
   const preferenceKey = 'moonweave-music-enabled';
   const audio = new Audio();
   const musicVolume = 0.5;

@@ -4,9 +4,11 @@
   const tracks = ['assets/midnight-archive.mp3', 'assets/midnight-archive-2.mp3'];
   const preferenceKey = 'moonweave-music-enabled';
   const audio = new Audio();
-  audio.volume = 0.5;
+  const musicVolume = 0.5;
   audio.preload = 'none';
 
+  let audioContext;
+  let musicGain;
   let trackIndex = Math.floor(Math.random() * tracks.length);
 
   function readPreference() {
@@ -31,11 +33,39 @@
     button.title = isPlaying ? 'Pause music' : 'Play music';
   }
 
-  async function playMusic() {
+  function fadeForVisibility() {
+    if (!musicGain) return;
+
+    const now = audioContext.currentTime;
+    const volume = document.hidden ? 0 : musicVolume;
+    musicGain.cancelScheduledValues(now);
+    musicGain.setTargetAtTime(volume, now, 0.12);
+    musicGain.setValueAtTime(volume, now + 0.65);
+  }
+
+  async function playMusic(fromMusicButton = false) {
     status.textContent = '';
     if (!audio.hasAttribute('src')) audio.src = tracks[trackIndex];
     try {
-      await audio.play();
+      if (!audioContext) {
+        audioContext = new AudioContext();
+        const gain = audioContext.createGain();
+        gain.gain.value = document.hidden ? 0 : musicVolume;
+        audioContext.createMediaElementSource(audio).connect(gain);
+        gain.connect(audioContext.destination);
+        musicGain = gain.gain;
+      }
+
+      if (audioContext.state === 'suspended' && !fromMusicButton) {
+        status.textContent = 'Select the music button to start playback.';
+        return;
+      }
+
+      if (fromMusicButton && audioContext.state !== 'running') {
+        await Promise.all([audioContext.resume(), audio.play()]);
+      } else {
+        await audio.play();
+      }
     } catch (error) {
       if (error.name === 'NotAllowedError') {
         status.textContent = 'Select the music button to start playback.';
@@ -49,7 +79,7 @@
   button.addEventListener('click', () => {
     if (audio.paused || audio.ended) {
       savePreference(true);
-      void playMusic();
+      void playMusic(true);
     } else {
       savePreference(false);
       audio.pause();
@@ -63,6 +93,8 @@
     audio.src = tracks[trackIndex];
     void playMusic();
   });
+
+  document.addEventListener('visibilitychange', fadeForVisibility);
 
   button.hidden = false;
   if (readPreference()) void playMusic();

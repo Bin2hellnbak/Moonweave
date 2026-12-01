@@ -35,7 +35,13 @@ window.MOONWEAVE = {
       },
       tags: ['Sports', 'Multiplayer', 'Mobile'],
       platform: 'Unity Play',
-      cover: 'assets/games/darts-together/darts-together-cover.svg',
+      cover: 'assets/games/darts-together/darts-301-aim.jpg',
+      screenshots: [
+        { src: 'assets/games/darts-together/darts-301-aim.jpg', alt: 'Lining up the first dart in a 301 match against the bot' },
+        { src: 'assets/games/darts-together/darts-flight.jpg', alt: 'The chase camera follows a glowing dart toward the board' },
+        { src: 'assets/games/darts-together/darts-treble-20.jpg', alt: 'A dart hits treble 20 for 60 points' },
+        { src: 'assets/games/darts-together/darts-bullseye-checkout.jpg', alt: 'A 50-point bullseye brings the score to zero and wins the leg' }
+      ],
       url: 'https://play.unity.com/en/games/f83290b8-8241-4da0-be8c-68585ac003c3/darts-together'
     }
   ]

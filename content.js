@@ -34,9 +34,9 @@ window.MOONWEAVE = {
       },
       tags: ['Sports', 'Multiplayer', 'Mobile'],
       platform: 'Unity Play',
-      cover: 'assets/games/darts-together/darts-together-cover.svg',
+      cover: 'assets/games/darts-together/darts-together-cover.svg?v=20261201-clean',
       screenshots: [
-        { src: 'assets/games/darts-together/darts-together-cover.svg', alt: 'Darts Together! cover artwork' },
+        { src: 'assets/games/darts-together/darts-together-cover.svg?v=20261201-clean', alt: 'Darts Together! cover artwork' },
         { src: 'assets/games/darts-together/darts-301-aim.jpg', alt: 'Lining up the first dart in a 301 match against the bot' },
         { src: 'assets/games/darts-together/darts-flight.jpg', alt: 'The chase camera follows a glowing dart toward the board' },
         { src: 'assets/games/darts-together/darts-treble-20.jpg', alt: 'A dart hits treble 20 for 60 points' },

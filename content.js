@@ -15,8 +15,9 @@ window.MOONWEAVE = {
       },
       tags: ['Board game', 'Multiplayer', 'Mobile'],
       platform: 'Unity Play',
-      cover: 'assets/games/molopony/molopony-full-board.jpg',
+      cover: 'assets/games/molopony/molopony-cover.webp',
       screenshots: [
+        { src: 'assets/games/molopony/molopony-cover.webp', alt: 'Molopony cover artwork' },
         { src: 'assets/games/molopony/molopony-full-board.jpg', alt: 'Six-player Molopony board with every property owned and 110 holiday homes' },
         { src: 'assets/games/molopony/molopony-doubles.jpg', alt: 'Glowing dice rolling after a double' },
         { src: 'assets/games/molopony/molopony-buy.jpg', alt: 'Buying Ipswich and viewing its title deed' },
@@ -35,8 +36,9 @@ window.MOONWEAVE = {
       },
       tags: ['Sports', 'Multiplayer', 'Mobile'],
       platform: 'Unity Play',
-      cover: 'assets/games/darts-together/darts-301-aim.jpg',
+      cover: 'assets/games/darts-together/darts-together-cover.svg',
       screenshots: [
+        { src: 'assets/games/darts-together/darts-together-cover.svg', alt: 'Darts Together! cover artwork' },
         { src: 'assets/games/darts-together/darts-301-aim.jpg', alt: 'Lining up the first dart in a 301 match against the bot' },
         { src: 'assets/games/darts-together/darts-flight.jpg', alt: 'The chase camera follows a glowing dart toward the board' },
         { src: 'assets/games/darts-together/darts-treble-20.jpg', alt: 'A dart hits treble 20 for 60 points' },

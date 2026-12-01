@@ -100,7 +100,6 @@ config.games.forEach(game => {
     facts.replaceChildren();
     for (const [label, value] of [
       ['Players', game.details?.players],
-      ['Modes', game.details?.modes],
       ['Platform', game.platform]
     ]) {
       if (value) facts.append(element('dt', '', label), element('dd', '', value));

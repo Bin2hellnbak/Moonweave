@@ -10,8 +10,7 @@ window.MOONWEAVE = {
       description: 'A board, a roll of the dice, and your next move.',
       details: {
         description: 'Roll the dice, buy properties and collect rent as you make your way around the board. Trade deeds and build holiday homes to increase your income. Win by being the last player remaining.',
-        players: '2–6 players online, or 1 player against 1–5 bots',
-        modes: 'Private online rooms and solo matches against bots'
+        players: '2–6 players online, or 1 player against 1–5 bots'
       },
       tags: ['Board game', 'Multiplayer', 'Mobile'],
       platform: 'Unity Play',
@@ -30,9 +29,8 @@ window.MOONWEAVE = {
       title: 'Darts Together!',
       description: 'Step up to the oche, take aim and challenge the bot. Make every dart count.',
       details: {
-        description: 'Step up to the oche in 301 or 501. Take turns throwing three darts, subtract your scores, and finish on a double to win the leg.',
-        players: '1 player against a bot',
-        modes: '301 and 501. Online multiplayer is marked Coming soon.'
+        description: 'Aim and flick to throw your darts. Finish on a double in 301 or 501, close out 15 through 20 and the bull in Cricket, or go from 1 to 20 in order and finish on the bull in Around the Clock.',
+        players: '1 player against a bot'
       },
       tags: ['Sports', 'Multiplayer', 'Mobile'],
       platform: 'Unity Play',

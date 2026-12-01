@@ -30,7 +30,7 @@ window.MOONWEAVE = {
       description: 'Step up to the oche, take aim and challenge the bot. Make every dart count.',
       details: {
         description: 'Aim and flick to throw your darts. Finish on a double in 301 or 501, close out 15 through 20 and the bull in Cricket, or go from 1 to 20 in order and finish on the bull in Around the Clock.',
-        players: '1 player against a bot'
+        players: '2 players in a private online room, or 1 player against a bot'
       },
       tags: ['Sports', 'Multiplayer', 'Mobile'],
       platform: 'Unity Play',

@@ -14,9 +14,9 @@ window.MOONWEAVE = {
       },
       tags: ['Board game', 'Multiplayer', 'Mobile'],
       platform: 'Unity Play',
-      cover: 'assets/games/molopony/molopony-key-art.jpg',
+      cover: 'assets/games/molopony/molopony-key-art.jpg?v=20261201-clean',
       screenshots: [
-        { src: 'assets/games/molopony/molopony-key-art.jpg', alt: 'Molopony cover artwork with the purple-hatted wizard, game board, and wordmark' },
+        { src: 'assets/games/molopony/molopony-key-art.jpg?v=20261201-clean', alt: 'Molopony cover artwork with the purple-hatted wizard, game board, and wordmark' },
         { src: 'assets/games/molopony/molopony-full-board.jpg', alt: 'Six-player Molopony board with every property owned and 110 holiday homes' },
         { src: 'assets/games/molopony/molopony-doubles.jpg', alt: 'Glowing dice rolling after a double' },
         { src: 'assets/games/molopony/molopony-buy.jpg', alt: 'Buying Ipswich and viewing its title deed' },

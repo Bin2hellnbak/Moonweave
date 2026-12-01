@@ -54,6 +54,7 @@ detailsDialog.addEventListener('click', event => {
 });
 detailsDialog.addEventListener('close', () => {
   if (!detailsDialog.open) stopDetailsSlideshow?.();
+  updateGameSlideshows();
 });
 const renderedGames = [];
 function element(tag, className, text) { const node = document.createElement(tag); node.className = className; if (text) node.textContent = text; return node; }
@@ -118,15 +119,86 @@ config.games.forEach(game => {
       ? createSlideshow(detailsMedia, preview, slides, game.title)
       : undefined;
     detailsDialog.showModal();
+    updateGameSlideshows();
   });
   actions.append(details);
   bottom.append(actions, element('span', 'platform-note', 'Opens on Unity Play'));
   body.append(bottom); card.append(cover, body); grid.append(card);
-  renderedGames.push({ card, tags });
-  if (images.length > 1) createSlideshow(card, cover, images, game.title);
+  const entry = { card, tags, hasSlideshow: images.length > 1, slideshowActive: false };
+  renderedGames.push(entry);
+  if (entry.hasSlideshow) {
+    createSlideshow(card, cover, images, game.title, () => entry.slideshowActive);
+  }
 });
 
+const updateGameSlideshows = watchGameSlideshows(renderedGames.filter(game => game.hasSlideshow));
 createGameFilters(renderedGames);
+
+function watchGameSlideshows(games) {
+  const touchViewport = window.matchMedia('(hover: none) and (pointer: coarse)');
+  let hoveredGame;
+  let frame = null;
+
+  function update() {
+    let activeGame;
+    if (!document.hidden && !detailsDialog.open) {
+      if (touchViewport.matches) {
+        const viewport = document.documentElement;
+        const width = viewport.clientWidth;
+        const height = viewport.clientHeight;
+        let closestDistance = Infinity;
+        for (const game of games) {
+          if (game.card.hidden) continue;
+          const box = game.card.getBoundingClientRect();
+          if (box.bottom <= 0 || box.top >= height || box.right <= 0 || box.left >= width) continue;
+          const dx = (box.left + box.right - width) / 2;
+          const dy = (box.top + box.bottom - height) / 2;
+          const distance = dx * dx + dy * dy;
+          if (distance < closestDistance) {
+            activeGame = game;
+            closestDistance = distance;
+          }
+        }
+      } else if (hoveredGame && !hoveredGame.card.hidden) {
+        activeGame = hoveredGame;
+      }
+    }
+    for (const game of games) {
+      const active = game === activeGame;
+      if (game.slideshowActive === active) continue;
+      game.slideshowActive = active;
+      game.card.dispatchEvent(new Event('slideshowvisibilitychange'));
+    }
+  }
+
+  function updateOnFrame() {
+    if (frame !== null) return;
+    frame = requestAnimationFrame(() => {
+      frame = null;
+      update();
+    });
+  }
+
+  for (const game of games) {
+    game.card.addEventListener('pointerenter', event => {
+      if (event.pointerType !== 'mouse') return;
+      hoveredGame = game;
+      update();
+    });
+    game.card.addEventListener('pointerleave', event => {
+      if (event.pointerType !== 'mouse' || hoveredGame !== game) return;
+      hoveredGame = undefined;
+      update();
+    });
+  }
+  window.addEventListener('scroll', updateOnFrame, { passive: true });
+  window.addEventListener('resize', updateOnFrame);
+  window.addEventListener('load', updateOnFrame);
+  touchViewport.addEventListener('change', update);
+  document.addEventListener('visibilitychange', update);
+  update();
+  return update;
+}
 
 function createGameFilters(games) {
   const row = document.querySelector('#game-filters');
@@ -154,8 +226,8 @@ function createGameFilters(games) {
     button.addEventListener('click', () => {
       games.forEach(game => {
         game.card.hidden = !matches(game, filter.key);
-        game.card.dispatchEvent(new Event('slideshowvisibilitychange'));
       });
+      updateGameSlideshows();
       buttons.forEach((item, index) => item.setAttribute('aria-pressed', String(filters[index].key === filter.key)));
       status.textContent = filter.key === null
         ? `Showing all ${count} ${count === 1 ? 'game' : 'games'}.`
@@ -166,7 +238,7 @@ function createGameFilters(games) {
   });
 }
 
-function createSlideshow(card, cover, images, title) {
+function createSlideshow(card, cover, images, title, canPlay = () => true) {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const interval = 4500;
   const manualDelay = 10000;
@@ -190,9 +262,9 @@ function createSlideshow(card, cover, images, title) {
   // Screenshot navigation is separate from the Play now link.
   card.append(controls);
 
-  function show(index) {
+  function show(index, reset = false) {
     const next = (index + images.length) % images.length;
-    if (!images[next].complete || !images[next].naturalWidth) return;
+    if (!reset && (!images[next].complete || !images[next].naturalWidth)) return;
     current = next;
     images.forEach((image, i) => {
       image.classList.toggle('is-active', i === current);
@@ -202,6 +274,12 @@ function createSlideshow(card, cover, images, title) {
   function schedule() {
     clearTimeout(timer);
     timer = null;
+    if (!canPlay()) {
+      holdUntil = 0;
+      gesture = null;
+      if (current !== 0) show(0, true);
+      return;
+    }
     if (reducedMotion.matches || document.hidden || card.hidden || gesture) return;
     timer = setTimeout(() => {
       show(current + 1);
@@ -209,12 +287,13 @@ function createSlideshow(card, cover, images, title) {
     }, Math.max(interval, holdUntil - Date.now()));
   }
   function navigate(direction) {
+    if (!canPlay()) return;
     show(current + direction);
     holdUntil = Date.now() + manualDelay;
     schedule();
   }
   cover.addEventListener('pointerdown', event => {
-    if (event.pointerType !== 'touch' || !event.isPrimary) return;
+    if (!canPlay() || event.pointerType !== 'touch' || !event.isPrimary) return;
     gesture = { id: event.pointerId, x: event.clientX, y: event.clientY };
     cover.setPointerCapture(event.pointerId);
     schedule();

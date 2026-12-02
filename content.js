@@ -33,7 +33,7 @@ window.MOONWEAVE = {
         players: '2 players online, or 1 player against a bot'
       },
       tags: ['Sports', 'Multiplayer', 'Mobile'],
-      platform: 'Unity Play',
+      platform: 'Web browser',
       cover: 'assets/games/darts-together/darts-together-cover.svg?v=20261201-clean',
       screenshots: [
         { src: 'assets/games/darts-together/darts-together-cover.svg?v=20261201-clean', alt: 'Darts Together! cover artwork' },
@@ -42,7 +42,7 @@ window.MOONWEAVE = {
         { src: 'assets/games/darts-together/darts-treble-20.jpg', alt: 'A dart hits treble 20 for 60 points' },
         { src: 'assets/games/darts-together/darts-bullseye-checkout.jpg', alt: 'A 50-point bullseye brings the score to zero and wins the leg' }
       ],
-      url: 'https://play.unity.com/en/games/f83290b8-8241-4da0-be8c-68585ac003c3/darts-together'
+      url: 'games/darts-together/'
     }
   ]
 };

@@ -1,0 +1,72 @@
+:root {
+  color-scheme: dark;
+  background: #161f1c;
+  color: #e8f3df;
+  font: 16px/1.5 system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+
+.page {
+  width: min(100%, 75rem);
+  margin-inline: auto;
+  padding: clamp(.5rem, 3vw, 1.5rem);
+}
+
+.player-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: .65rem;
+  margin-bottom: .75rem;
+}
+
+h1 { margin: 0; font-size: clamp(1rem, 3.8vw, 1.35rem); text-align: center; }
+.back { justify-self: start; color: #c6d9cb; font-size: .875rem; text-underline-offset: .2em; }
+button {
+  padding: .45rem .7rem;
+  border: 1px solid #476354;
+  border-radius: .5rem;
+  background: #253a30;
+  color: inherit;
+  font: inherit;
+  font-size: .875rem;
+  cursor: pointer;
+}
+#fullscreen { justify-self: end; }
+:focus-visible { outline: 2px solid #a5ddbb; outline-offset: 3px; }
+
+.game {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: calc(100svh - 5.5rem);
+  min-height: 14rem;
+  overflow: hidden;
+  border: 1px solid #395247;
+  border-radius: .75rem;
+  background: #192a24;
+}
+
+#canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.game:fullscreen { width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; }
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: .75rem;
+  padding: 1rem;
+  text-align: center;
+  background: #192a24;
+}
+.loading p { margin: 0; }
+progress { width: min(15rem, 75%); height: .65rem; accent-color: #8cc8a4; }
+.warning { margin: .65rem 0 0; color: #dbc79f; font-size: .875rem; }
+
+@media (max-width: 650px) and (orientation: portrait) {
+  .game { height: calc(100svh - 4.75rem); aspect-ratio: auto; }
+}

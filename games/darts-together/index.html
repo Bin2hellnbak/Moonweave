@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#161f1c">
+  <title>Darts Together! · Moonweave</title>
+  <link rel="icon" href="../../assets/branding/moon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="player.css">
+  <script src="build/20261202/loader.js" defer></script>
+  <script src="player.js" defer></script>
+</head>
+<body>
+  <main class="page">
+    <header class="player-bar">
+      <a class="back" href="../../#games">Back to games</a>
+      <h1>Darts Together!</h1>
+      <button id="fullscreen" type="button" hidden>Fullscreen</button>
+    </header>
+    <div id="game" class="game">
+      <canvas id="canvas" tabindex="-1" aria-label="Darts Together! game"></canvas>
+      <div id="loading" class="loading">
+        <p id="status" role="status">Loading Darts Together!…</p>
+        <progress id="progress" aria-label="Game loading progress" max="1" value="0"></progress>
+        <button id="retry" type="button" hidden>Try again</button>
+      </div>
+    </div>
+    <p id="warning" class="warning" role="status" hidden></p>
+    <noscript><p>Enable JavaScript to play Darts Together!.</p></noscript>
+  </main>
+</body>
+</html>

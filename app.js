@@ -63,8 +63,13 @@ config.games.forEach(game => {
   if (!['https:', 'http:'].includes(url.protocol)) return;
   const card = element('article', 'game-card');
   const link = element('a', 'play-button', '▷  Play now');
-  link.href = url.href; link.target = '_blank'; link.rel = 'noopener noreferrer';
-  link.setAttribute('aria-label', `Play ${game.title} on ${game.platform} (opens in a new tab)`);
+  const external = url.origin !== location.origin;
+  link.href = url.href;
+  if (external) {
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+  }
+  link.setAttribute('aria-label', external ? `Play ${game.title} on ${game.platform} (opens in a new tab)` : `Play ${game.title}`);
   const cover = element('div', 'game-cover');
   const screenshots = game.screenshots?.length ? game.screenshots : [{ src: game.cover, alt: `${game.title} game artwork` }];
   const images = screenshots.map((shot, index) => {
@@ -121,7 +126,7 @@ config.games.forEach(game => {
     updateGameSlideshows();
   });
   actions.append(details);
-  bottom.append(actions, element('span', 'platform-note', 'Opens on Unity Play'));
+  bottom.append(actions, element('span', 'platform-note', external ? `Opens on ${game.platform}` : 'Play in browser'));
   body.append(bottom); card.append(cover, body); grid.append(card);
   const entry = { card, tags, hasSlideshow: images.length > 1, slideshowActive: false };
   renderedGames.push(entry);

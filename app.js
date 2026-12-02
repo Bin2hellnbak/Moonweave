@@ -31,7 +31,7 @@ detailsDialog.addEventListener('close', () => {
 const renderedGames = [];
 function element(tag, className, text) { const node = document.createElement(tag); node.className = className; if (text) node.textContent = text; return node; }
 config.games.forEach(game => {
-  const url = new URL(game.url, location.href);
+  const url = new URL(game.url, document.baseURI);
   if (!['https:', 'http:'].includes(url.protocol)) return;
   const card = element('article', 'game-card');
   const link = element('a', 'play-button', '▷  Play now');

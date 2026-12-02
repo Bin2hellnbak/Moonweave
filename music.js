@@ -14,6 +14,10 @@
   let trackIndex = Math.floor(Math.random() * tracks.length);
   let enabled = readPreference() ?? false;
 
+  function isHome() {
+    return document.documentElement.dataset.view !== 'game';
+  }
+
   function readPreference() {
     try {
       return localStorage.getItem(preferenceKey) === 'true';
@@ -67,7 +71,7 @@
   }
 
   async function playMusic() {
-    if (!enabled || document.hidden) return;
+    if (!enabled || document.hidden || !isHome()) return;
     status.textContent = '';
     if (!audio.hasAttribute('src')) audio.src = tracks[trackIndex];
     try {
@@ -92,7 +96,7 @@
   });
 
   function resumeOnInteraction(event) {
-    if (!enabled || button.contains(event.target)) return;
+    if (!enabled || !isHome() || button.contains(event.target)) return;
     if (audio.paused || audio.ended) void playMusic();
     void connectVisibilityFade();
   }
@@ -110,6 +114,12 @@
   document.addEventListener('visibilitychange', () => {
     fadeForVisibility();
     if (!document.hidden && audio.paused) void playMusic();
+  });
+  document.addEventListener('moonweave:viewchange', () => {
+    if (isHome()) {
+      if (enabled && musicGain && audioContext.state !== 'running') void connectVisibilityFade();
+      if (audio.paused) void playMusic();
+    } else audio.pause();
   });
   window.addEventListener('pagehide', () => audio.pause());
   window.addEventListener('pageshow', event => {

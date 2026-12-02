@@ -96,3 +96,5 @@ html:has(.game-details[open]),body:has(.game-details[open]){overflow:hidden}
 .game-details[open]{display:flex;flex-direction:column}
 .details-content{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:clamp(20px,5vw,32px)}
 .details-footer{flex-shrink:0;display:flex;justify-content:center;padding:12px 20px;border-top:1px solid var(--border);background:var(--surface)}
+
+html[data-view="game"] :is(#home-page, #home-footer, #music-toggle, .skip-link) { display: none !important; }

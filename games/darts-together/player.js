@@ -32,6 +32,17 @@ export function mountDartsPlayer(page, gameUrl, { context: audioContext, element
   const totalBytes = 28989656;
   let downloaded = 0;
 
+  const viewport = window.visualViewport;
+  function dockKeyboardInput() {
+    const editor = document.querySelector('.unity-mobile-input');
+    if (!editor || !viewport) return;
+    const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+    editor.style.bottom = Math.round(inset) + 'px';
+  }
+  viewport?.addEventListener('resize', dockKeyboardInput, { signal: abort.signal });
+  viewport?.addEventListener('scroll', dockKeyboardInput, { signal: abort.signal });
+  document.addEventListener('fullscreenchange', dockKeyboardInput, { signal: abort.signal });
+
   fullscreen.hidden = !document.fullscreenEnabled || typeof player.requestFullscreen !== 'function';
   fullscreen.addEventListener('click', async () => {
     try {
@@ -84,7 +95,7 @@ export function mountDartsPlayer(page, gameUrl, { context: audioContext, element
       instance = await createUnityInstance(canvas, {
         dataUrl: urls[0],
         codeUrl: urls[1],
-        frameworkUrl: new URL('framework-audio.js?v=20261202-streaming-audio', build).href,
+        frameworkUrl: new URL('framework-audio.js?v=20261202-fullscreen-keyboard', build).href,
         streamingAssetsUrl: new URL('StreamingAssets', gameUrl).href,
         moonweaveAudioContext: audioContext,
         moonweaveAudioElements: audioElements,
@@ -111,6 +122,7 @@ export function mountDartsPlayer(page, gameUrl, { context: audioContext, element
   const startup = start();
   return async function stop() {
     abort.abort();
+    document.querySelector('.unity-mobile-input')?.remove();
     if (audioContext?.state === 'running') void audioContext.suspend().catch(() => {});
     try {
       await startup;

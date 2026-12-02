@@ -58,7 +58,7 @@
     setView('game');
     window.scrollTo(0, 0);
 
-    const moduleUrl = new URL('games/darts-together/player.js?v=20261202-streaming-audio', homeUrl);
+    const moduleUrl = new URL('games/darts-together/player.js?v=20261202-fullscreen-keyboard', homeUrl);
     Promise.all([import(moduleUrl.href), teardown]).then(([module]) => {
       if (game !== current) return;
       current.stop = module.mountDartsPlayer(page, gameUrl, audio);

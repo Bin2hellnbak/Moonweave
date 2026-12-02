@@ -1,9 +1,3 @@
-.play-site-header {
-  height: 4.5rem;
-  flex-shrink: 0;
-}
-
-.play-site-header .appearance-panel { top: calc(100% + .625rem); }
 .play-page { padding-block: clamp(.75rem, 2.5vw, 1.5rem); min-width: 0; }
 
 .player {
@@ -80,10 +74,6 @@ progress { width: min(15rem, 75%); height: .65rem; accent-color: var(--accent); 
 .player:fullscreen { display: flex; flex-direction: column; border: 0; border-radius: 0; }
 .player:fullscreen .game { flex: 1; max-height: none; min-height: 0; aspect-ratio: auto; }
 .player:fullscreen .player-bar { display: none; }
-
-@media (max-width: 650px) {
-  .play-site-header { height: 3.75rem; }
-}
 
 @media (max-width: 650px) and (orientation: portrait) {
   .game { aspect-ratio: 4 / 5; max-height: min(31rem, calc(100svh - 10.5rem)); }

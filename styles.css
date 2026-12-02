@@ -1,4 +1,5 @@
 /* Theme tokens: change these to redesign the site without editing components. */
+html { scrollbar-gutter: stable; }
 :root{color-scheme:dark;--bg:#100e18;--surface:#191622;--surface-raised:#211c2f;--text:#f1edf9;--muted:#a29aaf;--border:#2c263a;--accent:#b49aff;--accent-strong:#c2adff;--accent-ink:#1c1039;--accent-soft:#b49aff12;--glow:#7950cf18;--radius:18px;--page-width:1240px;--font:Inter,"Segoe UI",Arial,sans-serif}
 :root[data-theme="light"]{color-scheme:light;--bg:#f7f5fc;--surface:#fff;--surface-raised:#efebf7;--text:#251b36;--muted:#72677e;--border:#e1dbea;--accent:#7650bd;--accent-strong:#6842ad;--accent-ink:#fff;--accent-soft:#7650bd0c;--glow:#7950cf0b}
 :root[data-accent="blue"]{--accent:#8cbbff;--accent-strong:#b0cfff;--accent-ink:#102343;--accent-soft:#8cbbff12;--glow:#4b8ad018}

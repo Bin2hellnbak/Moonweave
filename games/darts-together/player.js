@@ -84,6 +84,9 @@ async function start() {
       companyName: 'DefaultCompany',
       productName: 'Darts Together!',
       productVersion: '0.1.0',
+      // The standalone build's mobile recovery pins the canvas to the whole viewport.
+      // Moonweave's embedded player sizes the canvas itself.
+      dartsTogetherViewportRecovery: true,
       cacheControl: () => 'no-store',
       showBanner,
     }, value => { progress.value = 0.65 + 0.35 * value; });

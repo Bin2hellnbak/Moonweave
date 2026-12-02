@@ -64,6 +64,9 @@
 }
 
 #canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+/* Unity adds its temporary mobile keyboard input directly to the body. */
+body > div:has(> input, > textarea) { z-index: 3; }
+body > div > :is(input, textarea) { font-size: 16px !important; }
 .loading {
   position: absolute;
   inset: 0;

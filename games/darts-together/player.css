@@ -83,9 +83,19 @@ progress { width: min(15rem, 75%); height: .65rem; accent-color: var(--accent); 
 
 .player:is(:fullscreen, .is-expanded) { display: flex; flex-direction: column; border: 0; border-radius: 0; }
 .player:is(:fullscreen, .is-expanded) .game { flex: 1; height: auto; max-height: none; min-height: 0; aspect-ratio: auto; }
-.player:is(:fullscreen, .is-expanded) .player-bar { flex-shrink: 0; }
+.player:fullscreen .player-bar { display: none; }
 body.player-expanded { overflow: hidden; }
 .player.is-expanded { position: fixed; inset: 0; z-index: 20; }
+.player.is-expanded .player-bar {
+  position: absolute;
+  z-index: 1;
+  right: max(.75rem, env(safe-area-inset-right));
+  bottom: max(.75rem, env(safe-area-inset-bottom));
+  min-height: 0;
+  padding: 0;
+  border: 0;
+}
+.player.is-expanded .player-bar h1 { display: none; }
 
 @media (max-width: 650px) {
   .play-site-header { height: 3.75rem; }

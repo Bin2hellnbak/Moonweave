@@ -42,6 +42,7 @@ function expandInWindow(active) {
   document.body.classList.toggle('player-expanded', active);
   siteHeader.inert = active;
   updateFullscreenLabel();
+  document.dispatchEvent(new Event('moonweave:player-view-change'));
 }
 
 fullscreen.hidden = false;

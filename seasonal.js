@@ -31,9 +31,9 @@ function moonweaveSeason(date = new Date()) {
 (() => {
   const toggle = document.querySelector('#seasonal-toggle');
   const canvas = document.querySelector('#seasonal-background');
-  if (!toggle || !canvas) return;
+  if (!canvas) return;
   const ctx = canvas.getContext('2d');
-  if (!ctx) { toggle.disabled = true; return; }
+  if (!ctx) { if (toggle) toggle.disabled = true; return; }
   const storageKey = 'moonweave.seasonal.v1';
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let enabled = true;
@@ -142,11 +142,12 @@ function moonweaveSeason(date = new Date()) {
   }
   function refresh() {
     stop(); season = moonweaveSeason();
-    toggle.setAttribute('aria-checked',String(enabled));
-    const active = enabled && !!season;
+    toggle?.setAttribute('aria-checked',String(enabled));
+    const fullscreen = document.fullscreenElement || document.body.classList.contains('player-expanded');
+    const active = enabled && !!season && !fullscreen;
     canvas.hidden = !active;
     document.documentElement.dataset.season = active ? season : 'none';
-    rebuild();
+    if (active) rebuild();
     if (active && !document.hidden) {
       if (motion.matches) draw(0); else frame = requestAnimationFrame(animate);
     }
@@ -154,18 +155,20 @@ function moonweaveSeason(date = new Date()) {
     const now = new Date();
     midnight = setTimeout(refresh,new Date(now.getFullYear(),now.getMonth(),now.getDate()+1)-now+100);
   }
-  toggle.addEventListener('click', () => {
+  toggle?.addEventListener('click', () => {
     enabled = !enabled;
     try { localStorage.setItem(storageKey,enabled?'on':'off'); } catch {}
     refresh();
   });
-  document.querySelector('#reset-appearance').addEventListener('click', () => {
+  document.querySelector('#reset-appearance')?.addEventListener('click', () => {
     enabled = true;
     try { localStorage.removeItem(storageKey); } catch {}
     refresh();
   });
   window.addEventListener('resize',refresh);
   document.addEventListener('visibilitychange',refresh);
+  document.addEventListener('fullscreenchange',refresh);
+  document.addEventListener('moonweave:player-view-change',refresh);
   motion.addEventListener('change',refresh);
   new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-accent']});
   refresh();

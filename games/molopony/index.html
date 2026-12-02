@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" data-view="game" data-theme="dark" data-accent="purple">
+<head>
+  <meta charset="utf-8">
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Moonweave — a little space for games. Explore the collection and find your next escape.">
+  <meta name="theme-color" content="#100e18">
+  <title>Molopony · Moonweave</title>
+  <link rel="icon" href="assets/branding/moon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css?v=20261202-audio-nav">
+  <link rel="stylesheet" href="unity-player.css?v=20261202-molopony">
+  <script src="content.js?v=20261202-molopony" defer></script>
+  <script src="appearance.js?v=20261202-game-appearance" defer></script>
+  <script src="app.js?v=20261202-audio-nav" defer></script>
+  <script src="music.js?v=20261202-audio-nav" defer></script>
+  <script src="navigation.js?v=20261202-molopony" defer></script>
+  <script src="seasonal.js?v=20261202-game-appearance" defer></script>
+</head>
+<body>
+  <canvas class="seasonal-background" id="seasonal-background" aria-hidden="true" hidden></canvas>
+  <a class="skip-link" href="#games">Skip to games</a>
+  <div class="site-shell">
+    <header class="site-header">
+      <a class="brand" href="./" aria-label="Moonweave home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M25 21.8A12 12 0 0 1 10.2 7a12 12 0 1 0 14.8 14.8Z"/><path class="spark" d="m23 3 1.2 3.8L28 8l-3.8 1.2L23 13l-1.2-3.8L18 8l3.8-1.2Z"/></svg><span data-site-name>Moonweave</span></a>
+      <div class="header-actions">
+        <button class="appearance-toggle music-toggle" id="music-toggle" type="button" aria-label="Background music" aria-pressed="false" title="Play music" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 17V5l11-2v12M9 9l11-2"/>
+            <ellipse cx="6" cy="17.5" rx="3" ry="2.5"/>
+            <ellipse cx="17" cy="15.5" rx="3" ry="2.5"/>
+          </svg>
+        </button>
+        <button class="appearance-toggle" id="appearance-toggle" aria-label="Appearance" aria-expanded="false" aria-controls="appearance-panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" stroke="none"/></svg><span>Appearance</span></button>
+      </div>
+      <p class="sr-only" id="music-status" role="status"></p>
+      <section class="appearance-panel" id="appearance-panel" aria-label="Appearance settings" hidden>
+        <h2>Make it yours</h2><p>A different mood, same little universe.</p>
+        <fieldset><legend>Theme</legend><div class="choice-row"><button data-theme-choice="system" aria-pressed="true">System</button><button data-theme-choice="dark" aria-pressed="false">Dark</button><button data-theme-choice="light" aria-pressed="false">Light</button></div></fieldset>
+        <div class="seasonal-setting"><div><span class="seasonal-label" id="seasonal-label">Seasonal effects</span><span class="seasonal-description">A little holiday atmosphere.</span></div><button class="seasonal-switch" id="seasonal-toggle" type="button" role="switch" aria-checked="true" aria-labelledby="seasonal-label"><span aria-hidden="true"></span></button></div>
+        <fieldset><legend>Accent colour</legend><div class="choice-row accents"><button data-accent-choice="purple" aria-label="Purple accent" aria-pressed="true" style="--swatch:#b49aff"></button><button data-accent-choice="blue" aria-label="Blue accent" aria-pressed="false" style="--swatch:#8cbbff"></button><button data-accent-choice="rose" aria-label="Rose accent" aria-pressed="false" style="--swatch:#ef9fbe"></button></div></fieldset>
+        <button class="reset-button" id="reset-appearance">Reset appearance</button>
+      </section>
+    </header>
+    <main id="home-page">
+      <section class="intro" aria-labelledby="page-title"><h1 id="page-title">Find your next <em>escape.</em></h1><p id="site-intro">A growing collection of games, made to be played.</p><div class="orbit-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="planet"></div><span class="star star-one">✦</span><span class="star star-two">+</span><span class="star star-three">✦</span></div></section>
+      <section class="collection" id="games" aria-label="Games"><div class="filter-row" id="game-filters" role="group" aria-label="Filter games by tag"><button class="game-filter" type="button" aria-pressed="true" aria-controls="game-grid">All games <span id="filter-count">2</span></button></div><p class="sr-only" id="filter-status" role="status"></p><div class="game-grid" id="game-grid"></div><noscript><p>Play <a href="games/molopony/">Molopony on Moonweave</a>. Play <a href="games/darts-together/">Darts Together! on Moonweave</a>. Enable JavaScript to see the full collection.</p></noscript></section>
+      <section class="other-sites" id="other-sites" aria-labelledby="other-sites-title">
+        <div class="other-sites-heading"><span class="other-sites-kicker">BEYOND MOONWEAVE</span><h2 id="other-sites-title">More worlds to play in.</h2><p>Take a little detour. Discover other places making room for play.</p></div>
+        <div class="other-sites-grid">
+          <a class="other-site-card" href="https://eongames.co.uk/" aria-label="Visit Eon Games">
+            <div class="other-site-art eon-art"><img class="eon-logo-image" style="display:block;width:100%;max-width:100%;height:auto" src="assets/site-logos/eon-games.png" alt="Eon Games logo" width="2221" height="1238" loading="lazy"></div>
+            <div class="other-site-body"><span class="other-site-tag">BROWSER GAMES</span><h3>Eon Games</h3><p>A one-person studio handcrafting games in JavaScript, ready to play in your browser on desktop, tablet or phone. Every game is free, with nothing to install.</p><div class="other-site-bottom"><span class="other-site-visit">Visit Eon Games</span><span class="other-site-domain">eongames.co.uk</span></div></div>
+          </a>
+          <a class="other-site-card" href="https://mrpocketsgames.com/" aria-label="Visit Mr Pockets Games">
+            <div class="other-site-art eon-art"><img class="eon-logo-image" style="display:block;width:100%;max-width:100%;height:auto" src="assets/site-logos/mr-pockets-games.png" alt="Mr Pockets Games logo" width="1616" height="909" loading="lazy"></div>
+            <div class="other-site-body"><span class="other-site-tag">BROWSER GAMES</span><h3>Mr Pockets Games</h3><p>A one-person studio handcrafting games in TypeScript and more, ready to play now. Every game is free, with nothing to install.</p><div class="other-site-bottom"><span class="other-site-visit">Visit Mr Pockets Games</span><span class="other-site-domain">mrpocketsgames.com</span></div></div>
+          </a>
+        </div>
+      </section>
+    </main>
+    <template id="game-player-template">
+    <main class="play-page">
+      <section id="player" class="player" aria-labelledby="game-title">
+        <header class="player-bar">
+          <h1 id="game-title"></h1>
+          <button id="fullscreen" type="button" aria-label="Enter fullscreen" title="Enter fullscreen" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
+          </button>
+        </header>
+        <div id="game" class="game">
+          <canvas id="canvas" tabindex="-1"></canvas>
+          <div id="loading" class="loading">
+            <p id="status" role="status"></p>
+            <progress id="progress" aria-label="Game loading progress" max="1" value="0"></progress>
+            <button id="retry" type="button" hidden>Try again</button>
+          </div>
+        </div>
+        <p id="warning" class="warning" role="status" hidden></p>
+      </section>
+      
+    </main>
+    </template>
+    <footer id="home-footer"><span class="footer-brand" data-site-name>Moonweave</span><span>A little space. Endless possibilities.</span><span id="copyright"></span></footer>
+  </div>
+  <dialog class="game-details" id="game-details" aria-labelledby="game-details-title">
+    <div class="details-content">
+      <div class="details-media"></div>
+      <h2 id="game-details-title"></h2>
+      <p class="details-description"></p>
+      <div class="details-tags"></div>
+      <dl></dl>
+    </div>
+    <form class="details-footer" method="dialog"><button class="details-button" autofocus>Close</button></form>
+  </dialog>
+</body>
+</html>

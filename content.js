@@ -13,7 +13,7 @@ window.MOONWEAVE = {
         players: '2–6 players online, or 1 player against 1–5 bots'
       },
       tags: ['Board game', 'Multiplayer', 'Mobile'],
-      platform: 'Unity Play',
+      platform: 'Web browser',
       cover: 'assets/games/molopony/molopony-key-art.jpg?v=20261201-clean',
       screenshots: [
         { src: 'assets/games/molopony/molopony-key-art.jpg?v=20261201-clean', alt: 'Molopony cover artwork with the purple-hatted wizard, game board, and wordmark' },
@@ -23,7 +23,15 @@ window.MOONWEAVE = {
         { src: 'assets/games/molopony/molopony-mega-trade.jpg', alt: 'A mega trade swapping 28 developed deeds and tens of thousands in cash' },
         { src: 'assets/games/molopony/molopony-victory.jpg', alt: 'You win: a crowned player celebrating while banknotes rain over the board' }
       ],
-      url: 'https://play.unity.com/en/games/ca80f454-c6a9-4d45-bdf2-18549747b6c5/molopony'
+      url: 'games/molopony/',
+      webBuild: {
+        folder: 'build/20261202/',
+        dataParts: 44,
+        wasmParts: 13,
+        downloadBytes: 50777120,
+        framework: 'framework-audio.js?v=20261202-molopony',
+        viewportRecoveryFlag: 'claudeopolyViewportRecovery'
+      }
     },
     {
       title: 'Darts Together!',
@@ -42,7 +50,15 @@ window.MOONWEAVE = {
         { src: 'assets/games/darts-together/darts-treble-20.jpg', alt: 'A dart hits treble 20 for 60 points' },
         { src: 'assets/games/darts-together/darts-bullseye-checkout.jpg', alt: 'A 50-point bullseye brings the score to zero and wins the leg' }
       ],
-      url: 'games/darts-together/'
+      url: 'games/darts-together/',
+      webBuild: {
+        folder: 'build/20261202/',
+        dataParts: 21,
+        wasmParts: 13,
+        downloadBytes: 28989656,
+        framework: 'framework-audio.js?v=20261202-fullscreen-keyboard',
+        viewportRecoveryFlag: 'dartsTogetherViewportRecovery'
+      }
     }
   ]
 };

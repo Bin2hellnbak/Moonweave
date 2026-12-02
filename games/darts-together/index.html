@@ -9,12 +9,12 @@
   <title>Darts Together! · Moonweave</title>
   <link rel="icon" href="assets/branding/moon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css?v=20261202-audio-nav">
-  <link rel="stylesheet" href="games/darts-together/player.css?v=20261202-fullscreen-keyboard">
-  <script src="content.js?v=20261202-darts-web" defer></script>
+  <link rel="stylesheet" href="unity-player.css?v=20261202-molopony">
+  <script src="content.js?v=20261202-molopony" defer></script>
   <script src="appearance.js?v=20261202-game-appearance" defer></script>
   <script src="app.js?v=20261202-audio-nav" defer></script>
   <script src="music.js?v=20261202-audio-nav" defer></script>
-  <script src="navigation.js?v=20261202-fullscreen-keyboard" defer></script>
+  <script src="navigation.js?v=20261202-molopony" defer></script>
   <script src="seasonal.js?v=20261202-game-appearance" defer></script>
 </head>
 <body>
@@ -44,7 +44,7 @@
     </header>
     <main id="home-page">
       <section class="intro" aria-labelledby="page-title"><h1 id="page-title">Find your next <em>escape.</em></h1><p id="site-intro">A growing collection of games, made to be played.</p><div class="orbit-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="planet"></div><span class="star star-one">✦</span><span class="star star-two">+</span><span class="star star-three">✦</span></div></section>
-      <section class="collection" id="games" aria-label="Games"><div class="filter-row" id="game-filters" role="group" aria-label="Filter games by tag"><button class="game-filter" type="button" aria-pressed="true" aria-controls="game-grid">All games <span id="filter-count">2</span></button></div><p class="sr-only" id="filter-status" role="status"></p><div class="game-grid" id="game-grid"></div><noscript><p>Play <a href="https://play.unity.com/en/games/ca80f454-c6a9-4d45-bdf2-18549747b6c5/molopony">Molopony on Unity Play</a>. Play <a href="games/darts-together/">Darts Together! on Moonweave</a>. Enable JavaScript to see the full collection.</p></noscript></section>
+      <section class="collection" id="games" aria-label="Games"><div class="filter-row" id="game-filters" role="group" aria-label="Filter games by tag"><button class="game-filter" type="button" aria-pressed="true" aria-controls="game-grid">All games <span id="filter-count">2</span></button></div><p class="sr-only" id="filter-status" role="status"></p><div class="game-grid" id="game-grid"></div><noscript><p>Play <a href="games/molopony/">Molopony on Moonweave</a>. Play <a href="games/darts-together/">Darts Together! on Moonweave</a>. Enable JavaScript to see the full collection.</p></noscript></section>
       <section class="other-sites" id="other-sites" aria-labelledby="other-sites-title">
         <div class="other-sites-heading"><span class="other-sites-kicker">BEYOND MOONWEAVE</span><h2 id="other-sites-title">More worlds to play in.</h2><p>Take a little detour. Discover other places making room for play.</p></div>
         <div class="other-sites-grid">
@@ -59,26 +59,26 @@
         </div>
       </section>
     </main>
-    <template id="darts-player-template">
+    <template id="game-player-template">
     <main class="play-page">
       <section id="player" class="player" aria-labelledby="game-title">
         <header class="player-bar">
-          <h1 id="game-title">Darts Together!</h1>
+          <h1 id="game-title"></h1>
           <button id="fullscreen" type="button" aria-label="Enter fullscreen" title="Enter fullscreen" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
           </button>
         </header>
         <div id="game" class="game">
-          <canvas id="canvas" tabindex="-1" aria-label="Darts Together! game"></canvas>
+          <canvas id="canvas" tabindex="-1"></canvas>
           <div id="loading" class="loading">
-            <p id="status" role="status">Loading Darts Together!…</p>
+            <p id="status" role="status"></p>
             <progress id="progress" aria-label="Game loading progress" max="1" value="0"></progress>
             <button id="retry" type="button" hidden>Try again</button>
           </div>
         </div>
         <p id="warning" class="warning" role="status" hidden></p>
       </section>
-      <noscript><p>Enable JavaScript to play Darts Together!</p></noscript>
+      
     </main>
     </template>
     <footer id="home-footer"><span class="footer-brand" data-site-name>Moonweave</span><span>A little space. Endless possibilities.</span><span id="copyright"></span></footer>

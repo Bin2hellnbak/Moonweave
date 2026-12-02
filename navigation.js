@@ -4,9 +4,10 @@
   const root = document.documentElement;
   const home = document.querySelector('#home-page');
   const footer = document.querySelector('#home-footer');
-  const template = document.querySelector('#darts-player-template');
+  const template = document.querySelector('#game-player-template');
   const homeUrl = new URL(document.baseURI);
-  const gameUrl = new URL('games/darts-together/', homeUrl);
+  const hostedGames = window.MOONWEAVE.games.filter(game => game.webBuild)
+    .map(config => ({ config, url: new URL(config.url, homeUrl) }));
   const homeTitle = document.title;
   let game;
   let teardown = Promise.resolve();
@@ -41,51 +42,60 @@
     }
   }
 
-  function setView(view) {
+  function setView(view, title = homeTitle) {
     root.dataset.view = view;
     home.hidden = footer.hidden = view === 'game';
-    document.title = view === 'game' ? 'Darts Together! · Moonweave' : homeTitle;
+    document.title = title;
     document.dispatchEvent(new Event('moonweave:viewchange'));
   }
 
-  function showGame(audio) {
-    if (game) { closeAudio(audio?.context); return; }
-    homeScroll = window.scrollY;
+  function stopGame() {
+    if (!game) return;
+    const previous = game;
+    game = undefined;
+    if (previous.stop) teardown = previous.stop();
+    else closeAudio(previous.audio?.context);
+    previous.page.remove();
+  }
+
+  function showGame(entry, audio) {
+    if (game?.entry === entry) { closeAudio(audio?.context); return; }
+    if (!game) homeScroll = window.scrollY;
+    stopGame();
+    const { config, url } = entry;
     const page = template.content.firstElementChild.cloneNode(true);
-    game = { page, audio };
+    page.querySelector('#game-title').textContent = config.title;
+    page.querySelector('#canvas').setAttribute('aria-label', `${config.title} game`);
+    page.querySelector('#status').textContent = `Loading ${config.title}…`;
+    game = { page, audio, entry };
     const current = game;
     footer.before(page);
-    setView('game');
+    setView('game', `${config.title} · ${window.MOONWEAVE.name}`);
     window.scrollTo(0, 0);
 
-    const moduleUrl = new URL('games/darts-together/player.js?v=20261202-fullscreen-keyboard', homeUrl);
+    const moduleUrl = new URL('unity-player.js?v=20261202-molopony', homeUrl);
     Promise.all([import(moduleUrl.href), teardown]).then(([module]) => {
       if (game !== current) return;
-      current.stop = module.mountDartsPlayer(page, gameUrl, audio);
+      current.stop = module.mountUnityPlayer(page, url, config, audio);
     }).catch(error => {
       if (game !== current) return;
       console.error(error);
       closeAudio(audio?.context);
-      page.querySelector('#status').textContent = 'Darts Together! couldn’t start. Try reloading the page.';
+      page.querySelector('#status').textContent = 'The game couldn’t start. Try reloading the page.';
       page.querySelector('#progress').hidden = true;
     });
   }
 
   function showHome(restoreScroll) {
-    if (game) {
-      const previous = game;
-      game = undefined;
-      if (previous.stop) teardown = previous.stop();
-      else closeAudio(previous.audio?.context);
-      previous.page.remove();
-    }
+    stopGame();
     setView('home');
     if (location.hash === '#games') document.querySelector('#games').scrollIntoView();
     else window.scrollTo(0, restoreScroll ? homeScroll : 0);
   }
 
-  function isGame(url) {
-    return url.pathname === gameUrl.pathname || url.pathname === gameUrl.pathname.slice(0, -1);
+  function findGame(url) {
+    return hostedGames.find(game => url.origin === game.url.origin &&
+      url.pathname.replace(/\/$/, '') === game.url.pathname.replace(/\/$/, ''));
   }
 
   document.addEventListener('click', event => {
@@ -94,12 +104,13 @@
     if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
     const url = new URL(link.href);
     if (url.origin !== homeUrl.origin) return;
-    if (isGame(url)) {
+    const entry = findGame(url);
+    if (entry) {
       event.preventDefault();
-      if (game) return;
+      if (game?.entry === entry) return;
       const audio = unlockGameAudio();
       history.pushState(null, '', url);
-      showGame(audio);
+      showGame(entry, audio);
     } else if (game && url.pathname === homeUrl.pathname && link.classList.contains('brand')) {
       event.preventDefault();
       history.pushState(null, '', url);
@@ -108,9 +119,11 @@
   });
 
   window.addEventListener('popstate', () => {
-    if (isGame(new URL(location.href))) showGame();
+    const entry = findGame(new URL(location.href));
+    if (entry) showGame(entry);
     else if (game) showHome(true);
   });
 
-  if (isGame(new URL(location.href))) showGame();
+  const entry = findGame(new URL(location.href));
+  if (entry) showGame(entry);
 })();

@@ -1,57 +1,71 @@
-:root {
-  color-scheme: dark;
-  background: #161f1c;
-  color: #e8f3df;
-  font: 16px/1.5 system-ui, sans-serif;
+.play-site-header {
+  height: 4.5rem;
+  flex-shrink: 0;
 }
 
-* { box-sizing: border-box; }
-body { margin: 0; }
-[hidden] { display: none !important; }
+.back {
+  color: var(--accent);
+  font-size: .875rem;
+}
 
-.page {
-  width: min(100%, 75rem);
-  margin-inline: auto;
-  padding: clamp(.5rem, 3vw, 1.5rem);
+.back:hover { text-decoration: underline; text-underline-offset: .25em; }
+.play-page { padding-block: clamp(.75rem, 2.5vw, 1.5rem); min-width: 0; }
+
+.player {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 12px 36px #0002;
 }
 
 .player-bar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  display: flex;
   align-items: center;
-  gap: .65rem;
-  margin-bottom: .75rem;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.5rem;
+  padding: .375rem clamp(.75rem, 2vw, 1.125rem);
+  border-bottom: 1px solid var(--border);
 }
 
-h1 { margin: 0; font-size: clamp(1rem, 3.8vw, 1.35rem); text-align: center; }
-.back { justify-self: start; color: #c6d9cb; font-size: .875rem; text-underline-offset: .2em; }
-button {
-  padding: .45rem .7rem;
-  border: 1px solid #476354;
-  border-radius: .5rem;
-  background: #253a30;
-  color: inherit;
-  font: inherit;
-  font-size: .875rem;
-  cursor: pointer;
+.player-bar h1 {
+  max-width: none;
+  margin: 0;
+  font-size: clamp(1.125rem, 3.5vw, 1.5rem);
+  font-weight: 600;
+  letter-spacing: -.035em;
 }
-#fullscreen { justify-self: end; }
-:focus-visible { outline: 2px solid #a5ddbb; outline-offset: 3px; }
+
+#fullscreen, #retry {
+  display: inline-grid;
+  place-items: center;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-raised);
+  color: var(--muted);
+}
+
+#fullscreen { width: 44px; flex: 0 0 44px; padding: 0; }
+#retry { padding-inline: .9rem; }
+#fullscreen:hover, #retry:hover { color: var(--accent); border-color: var(--accent); }
+#fullscreen:focus-visible, #retry:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#fullscreen svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+#fullscreen .collapse-icon, .player:fullscreen #fullscreen .expand-icon { display: none; }
+.player:fullscreen #fullscreen .collapse-icon { display: block; }
 
 .game {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
-  max-height: calc(100svh - 5.5rem);
+  max-height: calc(100svh - 11.25rem);
   min-height: 14rem;
   overflow: hidden;
-  border: 1px solid #395247;
-  border-radius: .75rem;
   background: #192a24;
 }
 
 #canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-.game:fullscreen { width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; }
 .loading {
   position: absolute;
   inset: 0;
@@ -61,12 +75,21 @@ button {
   gap: .75rem;
   padding: 1rem;
   text-align: center;
-  background: #192a24;
+  background: var(--surface);
 }
 .loading p { margin: 0; }
-progress { width: min(15rem, 75%); height: .65rem; accent-color: #8cc8a4; }
-.warning { margin: .65rem 0 0; color: #dbc79f; font-size: .875rem; }
+progress { width: min(15rem, 75%); height: .65rem; accent-color: var(--accent); }
+.warning { margin: 0; padding: .65rem 1rem; color: var(--muted); font-size: .875rem; }
+
+.player:fullscreen { display: flex; flex-direction: column; border: 0; border-radius: 0; }
+.player:fullscreen .game { flex: 1; max-height: none; min-height: 0; aspect-ratio: auto; }
+.player:fullscreen .player-bar { flex-shrink: 0; }
+
+@media (max-width: 650px) {
+  .play-site-header { height: 3.75rem; }
+}
 
 @media (max-width: 650px) and (orientation: portrait) {
-  .game { height: calc(100svh - 4.75rem); aspect-ratio: auto; }
+  .game { height: calc(100svh - 9rem); aspect-ratio: auto; max-height: none; }
+  .player:fullscreen .game { height: auto; }
 }

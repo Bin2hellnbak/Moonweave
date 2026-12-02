@@ -1,7 +1,7 @@
 'use strict';
 
 const canvas = document.querySelector('#canvas');
-const game = document.querySelector('#game');
+const player = document.querySelector('#player');
 const fullscreen = document.querySelector('#fullscreen');
 const loading = document.querySelector('#loading');
 const status = document.querySelector('#status');
@@ -12,17 +12,34 @@ const build = new URL('./build/20261202/', location.href);
 const totalBytes = 28989656;
 let downloaded = 0;
 
+const root = document.documentElement;
+const systemTheme = window.matchMedia('(prefers-color-scheme: light)');
+let appearance = {};
+try { appearance = JSON.parse(localStorage.getItem('moonweave.appearance.v1') || '{}') || {}; } catch {}
+
+function applyAppearance() {
+  const { theme, accent } = appearance;
+  root.dataset.theme = ['dark', 'light'].includes(theme) ? theme : (systemTheme.matches ? 'light' : 'dark');
+  root.dataset.accent = ['blue', 'rose'].includes(accent) ? accent : 'purple';
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--bg').trim();
+}
+
+applyAppearance();
+systemTheme.addEventListener('change', applyAppearance);
+
 fullscreen.hidden = !document.fullscreenEnabled;
 fullscreen.addEventListener('click', async () => {
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
-    else await game.requestFullscreen();
+    else await player.requestFullscreen();
   } catch {
     showBanner('Fullscreen is unavailable in this browser window.', 'warning');
   }
 });
 document.addEventListener('fullscreenchange', () => {
-  fullscreen.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
+  const label = document.fullscreenElement ? 'Exit fullscreen' : 'Enter fullscreen';
+  fullscreen.setAttribute('aria-label', label);
+  fullscreen.title = label;
 });
 retry.addEventListener('click', () => location.reload());
 
@@ -69,7 +86,7 @@ async function start() {
       codeUrl: urls[1],
       frameworkUrl: new URL('framework.js', build).href,
       streamingAssetsUrl: new URL('./StreamingAssets', location.href).href,
-      fullscreenElementID: 'game',
+      fullscreenElementID: 'player',
       companyName: 'DefaultCompany',
       productName: 'Darts Together!',
       productVersion: '0.1.0',

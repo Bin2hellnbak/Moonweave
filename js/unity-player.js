@@ -73,9 +73,12 @@ export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: 
   }
 
   async function loadBuildFile(name, count, contentType) {
-    // GitHub Pages serves these as ordinary files. Join them in order and
-    // decompress explicitly so Unity receives the original, uncompressed bytes.
-    const parts = await Promise.all(Array.from({ length: count }, async (_, index) => {
+    // GitHub Pages serves these as ordinary files, so they are gzipped parts of one file.
+    // All parts download in parallel, and each is fed to the decompressor in order as soon
+    // as it arrives, then dropped. This keeps memory low, and avoids building the result
+    // with Blob.stream() and new Response(stream).blob(), which Safari on iOS handles
+    // badly for large files (it uses a huge amount of memory and the game never starts).
+    const downloads = Array.from({ length: count }, async (_, index) => {
       const part = String(index + 1).padStart(2, '0');
       const response = await fetch(new URL(`${name}-${part}.part`, build), { signal: abort.signal });
       if (!response.ok) throw new Error(`Could not load ${name} part ${part} (${response.status}).`);
@@ -83,13 +86,43 @@ export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: 
       downloaded += bytes.byteLength;
       progress.value = 0.65 * downloaded / webBuild.downloadBytes;
       return bytes;
-    }));
-    const stream = new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'));
-    return new Response(stream, { headers: { 'Content-Type': contentType } }).blob();
+    });
+    downloads.forEach(download => download.catch(() => {})); // Failures are reported below.
+
+    const decompressor = new DecompressionStream('gzip');
+    const writer = decompressor.writable.getWriter();
+    const reader = decompressor.readable.getReader();
+    const output = (async () => {
+      const chunks = [];
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) return chunks;
+        chunks.push(value);
+      }
+    })();
+    output.catch(() => {}); // Failures are reported below.
+
+    try {
+      for (let index = 0; index < count; index++) {
+        const bytes = await downloads[index];
+        downloads[index] = null;
+        await writer.write(new Uint8Array(bytes));
+      }
+      await writer.close();
+    } catch (error) {
+      writer.abort(error).catch(() => {});
+      throw error;
+    }
+    return new Blob(await output, { type: contentType });
   }
 
   async function start() {
     const urls = [];
+    if (typeof DecompressionStream !== 'function') {
+      showBanner(title + ' needs a newer browser. On iPhone or iPad, update to iOS 16.4 or later.', 'error');
+      retry.hidden = true;
+      return;
+    }
     try {
       const [createUnityInstance, data, wasm] = await Promise.all([
         loadUnityLoader(build),

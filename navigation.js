@@ -17,8 +17,15 @@
   }
 
   function unlockGameAudio() {
+    // Unity streams longer clips through media elements on some browsers.
+    // Start those same elements during the Play click so they can play later.
+    const elements = window.chrome ? [] : Array.from({ length: 4 }, () => {
+      const element = new Audio('data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA');
+      void element.play().catch(() => {});
+      return element;
+    });
     const Context = window.AudioContext || window.webkitAudioContext;
-    if (!Context) return;
+    if (!Context) return { elements };
     let context;
     try {
       context = new Context();
@@ -27,9 +34,10 @@
       signal.buffer = context.createBuffer(1, 1, context.sampleRate);
       signal.connect(context.destination);
       signal.start();
-      return context;
+      return { context, elements };
     } catch {
       closeAudio(context);
+      return { elements };
     }
   }
 
@@ -40,24 +48,24 @@
     document.dispatchEvent(new Event('moonweave:viewchange'));
   }
 
-  function showGame(audioContext) {
-    if (game) { closeAudio(audioContext); return; }
+  function showGame(audio) {
+    if (game) { closeAudio(audio?.context); return; }
     homeScroll = window.scrollY;
     const page = template.content.firstElementChild.cloneNode(true);
-    game = { page, audioContext };
+    game = { page, audio };
     const current = game;
     footer.before(page);
     setView('game');
     window.scrollTo(0, 0);
 
-    const moduleUrl = new URL('games/darts-together/player.js?v=20261202-audio-nav', homeUrl);
+    const moduleUrl = new URL('games/darts-together/player.js?v=20261202-streaming-audio', homeUrl);
     Promise.all([import(moduleUrl.href), teardown]).then(([module]) => {
       if (game !== current) return;
-      current.stop = module.mountDartsPlayer(page, gameUrl, audioContext);
+      current.stop = module.mountDartsPlayer(page, gameUrl, audio);
     }).catch(error => {
       if (game !== current) return;
       console.error(error);
-      closeAudio(audioContext);
+      closeAudio(audio?.context);
       page.querySelector('#status').textContent = 'Darts Together! couldn’t start. Try reloading the page.';
       page.querySelector('#progress').hidden = true;
     });
@@ -68,7 +76,7 @@
       const previous = game;
       game = undefined;
       if (previous.stop) teardown = previous.stop();
-      else closeAudio(previous.audioContext);
+      else closeAudio(previous.audio?.context);
       previous.page.remove();
     }
     setView('home');
@@ -89,9 +97,9 @@
     if (isGame(url)) {
       event.preventDefault();
       if (game) return;
-      const audioContext = unlockGameAudio();
+      const audio = unlockGameAudio();
       history.pushState(null, '', url);
-      showGame(audioContext);
+      showGame(audio);
     } else if (game && url.pathname === homeUrl.pathname && link.classList.contains('brand')) {
       event.preventDefault();
       history.pushState(null, '', url);

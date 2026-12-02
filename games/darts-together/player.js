@@ -17,7 +17,7 @@ function loadUnityLoader(build) {
   return loader;
 }
 
-export function mountDartsPlayer(page, gameUrl, audioContext) {
+export function mountDartsPlayer(page, gameUrl, { context: audioContext, elements: audioElements } = {}) {
   const canvas = page.querySelector('#canvas');
   const player = page.querySelector('#player');
   const fullscreen = page.querySelector('#fullscreen');
@@ -84,9 +84,10 @@ export function mountDartsPlayer(page, gameUrl, audioContext) {
       instance = await createUnityInstance(canvas, {
         dataUrl: urls[0],
         codeUrl: urls[1],
-        frameworkUrl: new URL('framework-audio.js', build).href,
+        frameworkUrl: new URL('framework-audio.js?v=20261202-streaming-audio', build).href,
         streamingAssetsUrl: new URL('StreamingAssets', gameUrl).href,
         moonweaveAudioContext: audioContext,
+        moonweaveAudioElements: audioElements,
         fullscreenElementID: 'player',
         companyName: 'DefaultCompany',
         productName: 'Darts Together!',

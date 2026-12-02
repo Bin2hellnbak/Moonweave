@@ -3,12 +3,7 @@
   flex-shrink: 0;
 }
 
-.back {
-  color: var(--accent);
-  font-size: .875rem;
-}
-
-.back:hover { text-decoration: underline; text-underline-offset: .25em; }
+.play-site-header .appearance-panel { top: calc(100% + .625rem); }
 .play-page { padding-block: clamp(.75rem, 2.5vw, 1.5rem); min-width: 0; }
 
 .player {

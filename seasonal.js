@@ -166,6 +166,11 @@ function moonweaveSeason(date = new Date()) {
   });
   window.addEventListener('resize',refresh);
   document.addEventListener('visibilitychange',refresh);
+  window.addEventListener('pageshow', event => {
+    if (!event.persisted) return;
+    try { enabled = localStorage.getItem(storageKey) !== 'off'; } catch {}
+    refresh();
+  });
   document.addEventListener('fullscreenchange',refresh);
   motion.addEventListener('change',refresh);
   new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-accent']});

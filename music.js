@@ -6,16 +6,19 @@
   const audio = new Audio();
   const musicVolume = 0.5;
   audio.preload = 'none';
+  audio.volume = musicVolume;
+  audio.muted = document.hidden;
 
   let audioContext;
   let musicGain;
   let trackIndex = Math.floor(Math.random() * tracks.length);
+  let enabled = readPreference() ?? false;
 
   function readPreference() {
     try {
       return localStorage.getItem(preferenceKey) === 'true';
     } catch {
-      return false;
+      return null;
     }
   }
 
@@ -34,7 +37,10 @@
   }
 
   function fadeForVisibility() {
-    if (!musicGain) return;
+    if (!musicGain) {
+      audio.muted = document.hidden;
+      return;
+    }
 
     const now = audioContext.currentTime;
     const volume = document.hidden ? 0 : musicVolume;
@@ -43,32 +49,32 @@
     musicGain.setValueAtTime(volume, now + 0.65);
   }
 
-  async function playMusic(fromMusicButton = false) {
+  async function connectVisibilityFade() {
+    try {
+      audioContext ??= new AudioContext();
+      if (audioContext.state !== 'running') await audioContext.resume();
+      if (musicGain) return;
+      const gain = audioContext.createGain();
+      gain.gain.value = document.hidden ? 0 : musicVolume;
+      gain.connect(audioContext.destination);
+      audioContext.createMediaElementSource(audio).connect(gain);
+      musicGain = gain.gain;
+      audio.volume = 1;
+      audio.muted = false;
+    } catch {
+      // The native audio element can still play without a Web Audio connection.
+    }
+  }
+
+  async function playMusic() {
+    if (!enabled || document.hidden) return;
     status.textContent = '';
     if (!audio.hasAttribute('src')) audio.src = tracks[trackIndex];
     try {
-      if (!audioContext) {
-        audioContext = new AudioContext();
-        const gain = audioContext.createGain();
-        gain.gain.value = document.hidden ? 0 : musicVolume;
-        audioContext.createMediaElementSource(audio).connect(gain);
-        gain.connect(audioContext.destination);
-        musicGain = gain.gain;
-      }
-
-      if (audioContext.state === 'suspended' && !fromMusicButton) {
-        status.textContent = 'Select the music button to start playback.';
-        return;
-      }
-
-      if (fromMusicButton && audioContext.state !== 'running') {
-        await Promise.all([audioContext.resume(), audio.play()]);
-      } else {
-        await audio.play();
-      }
+      await audio.play();
     } catch (error) {
       if (error.name === 'NotAllowedError') {
-        status.textContent = 'Select the music button to start playback.';
+        status.textContent = 'Music will resume when you interact with the page.';
       } else if (error.name !== 'AbortError') {
         status.textContent = 'Could not play background music.';
       }
@@ -77,15 +83,22 @@
   }
 
   button.addEventListener('click', () => {
-    if (audio.paused || audio.ended) {
-      savePreference(true);
-      void playMusic(true);
-    } else {
-      savePreference(false);
-      audio.pause();
-    }
+    enabled = audio.paused || audio.ended;
+    savePreference(enabled);
+    if (enabled) {
+      void playMusic();
+      void connectVisibilityFade();
+    } else audio.pause();
   });
 
+  function resumeOnInteraction(event) {
+    if (!enabled || button.contains(event.target)) return;
+    if (audio.paused || audio.ended) void playMusic();
+    void connectVisibilityFade();
+  }
+
+  document.addEventListener('click', resumeOnInteraction);
+  document.addEventListener('keydown', resumeOnInteraction);
   audio.addEventListener('playing', updateButton);
   audio.addEventListener('pause', updateButton);
   audio.addEventListener('ended', () => {
@@ -94,8 +107,17 @@
     void playMusic();
   });
 
-  document.addEventListener('visibilitychange', fadeForVisibility);
+  document.addEventListener('visibilitychange', () => {
+    fadeForVisibility();
+    if (!document.hidden && audio.paused) void playMusic();
+  });
+  window.addEventListener('pagehide', () => audio.pause());
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) enabled = readPreference() ?? enabled;
+    fadeForVisibility();
+    if (enabled && musicGain && audioContext.state !== 'running') void connectVisibilityFade();
+    if (audio.paused) void playMusic();
+  });
 
   button.hidden = false;
-  if (readPreference()) void playMusic();
 })();

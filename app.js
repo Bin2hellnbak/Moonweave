@@ -1,33 +1,5 @@
 'use strict';
 const config = window.MOONWEAVE;
-const root = document.documentElement;
-const themeOptions = ['dark', 'light', 'system'];
-const accentOptions = ['purple', 'blue', 'rose'];
-const systemTheme = window.matchMedia('(prefers-color-scheme: light)');
-const storageKey = 'moonweave.appearance.v1';
-let saved = {};
-try { saved = JSON.parse(localStorage.getItem(storageKey) || '{}') || {}; } catch {}
-let theme = themeOptions.includes(saved.theme) ? saved.theme : config.defaultTheme;
-let accent = accentOptions.includes(saved.accent) ? saved.accent : config.defaultAccent;
-function applyAppearance() {
-  root.dataset.theme = theme === 'system' ? (systemTheme.matches ? 'light' : 'dark') : theme;
-  root.dataset.accent = accent;
-  document.querySelectorAll('[data-theme-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.themeChoice === theme)));
-  document.querySelectorAll('[data-accent-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.accentChoice === accent)));
-  document.querySelector('meta[name="theme-color"]').content = root.dataset.theme === 'dark' ? '#100e18' : '#f7f5fc';
-}
-function saveAppearance() { try { localStorage.setItem(storageKey, JSON.stringify({theme, accent})); } catch {} }
-applyAppearance();
-systemTheme.addEventListener('change', applyAppearance);
-document.querySelectorAll('[data-theme-choice]').forEach(button => button.addEventListener('click', () => { theme = button.dataset.themeChoice; applyAppearance(); saveAppearance(); }));
-document.querySelectorAll('[data-accent-choice]').forEach(button => button.addEventListener('click', () => { accent = button.dataset.accentChoice; applyAppearance(); saveAppearance(); }));
-document.querySelector('#reset-appearance').addEventListener('click', () => { theme = config.defaultTheme; accent = config.defaultAccent; applyAppearance(); saveAppearance(); });
-const toggle = document.querySelector('#appearance-toggle');
-const panel = document.querySelector('#appearance-panel');
-function closePanel() { panel.hidden = true; toggle.setAttribute('aria-expanded', 'false'); }
-toggle.addEventListener('click', () => { panel.hidden = !panel.hidden; toggle.setAttribute('aria-expanded', String(!panel.hidden)); });
-document.addEventListener('click', event => { if (!panel.contains(event.target) && !toggle.contains(event.target)) closePanel(); });
-document.addEventListener('keydown', event => { if (event.key === 'Escape' && !panel.hidden) { closePanel(); toggle.focus(); } });
 document.querySelectorAll('[data-site-name]').forEach(element => { element.textContent = config.name; });
 document.title = `${config.name} · A little space for games`;
 document.querySelector('#site-intro').textContent = config.intro;

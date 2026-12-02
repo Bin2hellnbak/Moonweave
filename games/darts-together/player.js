@@ -12,21 +12,6 @@ const build = new URL('./build/20261202/', location.href);
 const totalBytes = 28989656;
 let downloaded = 0;
 
-const root = document.documentElement;
-const systemTheme = window.matchMedia('(prefers-color-scheme: light)');
-let appearance = {};
-try { appearance = JSON.parse(localStorage.getItem('moonweave.appearance.v1') || '{}') || {}; } catch {}
-
-function applyAppearance() {
-  const { theme, accent } = appearance;
-  root.dataset.theme = ['dark', 'light'].includes(theme) ? theme : (systemTheme.matches ? 'light' : 'dark');
-  root.dataset.accent = ['blue', 'rose'].includes(accent) ? accent : 'purple';
-  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--bg').trim();
-}
-
-applyAppearance();
-systemTheme.addEventListener('change', applyAppearance);
-
 fullscreen.hidden = !document.fullscreenEnabled || typeof player.requestFullscreen !== 'function';
 fullscreen.addEventListener('click', async () => {
   try {

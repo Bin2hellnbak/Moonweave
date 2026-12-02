@@ -7,10 +7,12 @@
   <title>Darts Together! · Moonweave</title>
   <link rel="icon" href="../../assets/branding/moon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../styles.css?v=20261129-details-footer">
-  <link rel="stylesheet" href="player.css?v=20261202-inline-mobile">
+  <link rel="stylesheet" href="player.css?v=20261202-game-appearance">
+  <script src="../../content.js?v=20261202-darts-web" defer></script>
+  <script src="../../appearance.js?v=20261202-game-appearance" defer></script>
   <script src="build/20261202/loader.js" defer></script>
-  <script src="player.js?v=20261202-inline-mobile" defer></script>
-  <script src="../../seasonal.js?v=20261202-native-fullscreen" defer></script>
+  <script src="player.js?v=20261202-game-appearance" defer></script>
+  <script src="../../seasonal.js?v=20261202-game-appearance" defer></script>
 </head>
 <body>
   <canvas class="seasonal-background" id="seasonal-background" aria-hidden="true" hidden></canvas>
@@ -20,7 +22,16 @@
         <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M25 21.8A12 12 0 0 1 10.2 7a12 12 0 1 0 14.8 14.8Z"/><path class="spark" d="m23 3 1.2 3.8L28 8l-3.8 1.2L23 13l-1.2-3.8L18 8l3.8-1.2Z"/></svg>
         <span>Moonweave</span>
       </a>
-      <a class="back" href="../../#games">Back to games</a>
+      <div class="header-actions">
+        <button class="appearance-toggle" id="appearance-toggle" aria-label="Appearance" aria-expanded="false" aria-controls="appearance-panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" stroke="none"/></svg><span>Appearance</span></button>
+      </div>
+      <section class="appearance-panel" id="appearance-panel" aria-label="Appearance settings" hidden>
+        <h2>Make it yours</h2><p>A different mood, same little universe.</p>
+        <fieldset><legend>Theme</legend><div class="choice-row"><button data-theme-choice="system" aria-pressed="true">System</button><button data-theme-choice="dark" aria-pressed="false">Dark</button><button data-theme-choice="light" aria-pressed="false">Light</button></div></fieldset>
+        <div class="seasonal-setting"><div><span class="seasonal-label" id="seasonal-label">Seasonal effects</span><span class="seasonal-description">A little holiday atmosphere.</span></div><button class="seasonal-switch" id="seasonal-toggle" type="button" role="switch" aria-checked="true" aria-labelledby="seasonal-label"><span aria-hidden="true"></span></button></div>
+        <fieldset><legend>Accent colour</legend><div class="choice-row accents"><button data-accent-choice="purple" aria-label="Purple accent" aria-pressed="true" style="--swatch:#b49aff"></button><button data-accent-choice="blue" aria-label="Blue accent" aria-pressed="false" style="--swatch:#8cbbff"></button><button data-accent-choice="rose" aria-label="Rose accent" aria-pressed="false" style="--swatch:#ef9fbe"></button></div></fieldset>
+        <button class="reset-button" id="reset-appearance">Reset appearance</button>
+      </section>
     </header>
     <main class="play-page">
       <section id="player" class="player" aria-labelledby="game-title">

@@ -9,6 +9,8 @@
   const hostedGames = window.MOONWEAVE.games.filter(game => game.webBuild)
     .map(config => ({ config, url: new URL(config.url, homeUrl) }));
   const homeTitle = document.title;
+  // Reuse this script's ?v= cache tag so the player updates together with the rest of the site.
+  const version = new URL(document.currentScript.src).search;
   let game;
   let teardown = Promise.resolve();
   let homeScroll = window.scrollY;
@@ -73,7 +75,7 @@
     setView('game', `${config.title} · ${window.MOONWEAVE.name}`);
     window.scrollTo(0, 0);
 
-    const moduleUrl = new URL('unity-player.js?v=20261202-molopony', homeUrl);
+    const moduleUrl = new URL(`js/unity-player.js${version}`, homeUrl);
     Promise.all([import(moduleUrl.href), teardown]).then(([module]) => {
       if (game !== current) return;
       current.stop = module.mountUnityPlayer(page, url, config, audio);

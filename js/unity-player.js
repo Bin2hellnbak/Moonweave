@@ -25,6 +25,49 @@ function loadUnityLoader(build) {
   return loaders.get(url);
 }
 
+// Game builds are saved on the device so repeat visits skip the download. Each build lives
+// in its own folder (build/<date>/) and is never changed after upload, so a saved copy is
+// either the right files or is replaced. Upload every new build to a NEW folder.
+const SAVED_BUILDS = 'moonweave-game-builds';
+
+function openSavedBuilds() {
+  if (typeof caches === 'undefined') return Promise.resolve(null); // e.g. some private windows
+  return caches.open(SAVED_BUILDS).catch(() => null);
+}
+
+function savedMarker(build, name) {
+  return new URL(`${name}.saved`, build).href;
+}
+
+async function isSaved(cache, build, name, label) {
+  try {
+    const marker = await cache.match(savedMarker(build, name));
+    return Boolean(marker) && await marker.text() === label;
+  } catch {
+    return false;
+  }
+}
+
+async function forgetSaved(cache, build, name, count) {
+  const urls = [savedMarker(build, name)];
+  for (let index = 1; index <= count; index++) {
+    urls.push(new URL(`${name}-${String(index).padStart(2, '0')}.part`, build).href);
+  }
+  await Promise.all(urls.map(url => cache.delete(url).catch(() => {})));
+}
+
+async function forgetOlderBuilds(cache, build) {
+  // Remove saved copies of this game's previous builds: same build/ folder, different date.
+  const builds = new URL('../', build).href;
+  try {
+    const old = (await cache.keys()).filter(request =>
+      request.url.startsWith(builds) && !request.url.startsWith(build.href));
+    await Promise.all(old.map(request => cache.delete(request)));
+  } catch {
+    // Not important: it will be tried again next time.
+  }
+}
+
 export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: audioContext, elements: audioElements } = {}) {
   const canvas = page.querySelector('#canvas');
   const player = page.querySelector('#player');
@@ -36,6 +79,7 @@ export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: 
   const warning = page.querySelector('#warning');
   const build = new URL(webBuild.folder, gameUrl);
   const abort = new AbortController();
+  const savedBuilds = openSavedBuilds();
   let instance;
   let downloaded = 0;
 
@@ -73,16 +117,49 @@ export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: 
   }
 
   async function loadBuildFile(name, count, contentType) {
+    // Use the copy saved on this device by an earlier visit, if there is a complete one.
+    // If it turns out to be damaged, forget it and download the file again.
+    const cache = await savedBuilds;
+    if (cache && await isSaved(cache, build, name, savedLabel(count))) {
+      const counted = { bytes: 0 };
+      try {
+        return await unpackBuildFile(name, count, contentType, cache, true, counted);
+      } catch (error) {
+        if (abort.signal.aborted) throw error;
+        console.warn(`The saved copy of ${title} ${name} was damaged, so it will be downloaded again.`, error);
+        downloaded -= counted.bytes;
+        await forgetSaved(cache, build, name, count);
+      }
+    }
+    return unpackBuildFile(name, count, contentType, cache, false, { bytes: 0 });
+  }
+
+  function savedLabel(count) {
+    // Stored with a complete saved copy. If a build is ever replaced in the same folder,
+    // its part count or size will almost always differ, so the old copy isn't used.
+    return `${count}:${webBuild.downloadBytes}`;
+  }
+
+  async function unpackBuildFile(name, count, contentType, cache, useSaved, counted) {
     // GitHub Pages serves these as ordinary files, so they are gzipped parts of one file.
     // All parts download in parallel, and each is fed to the decompressor in order as soon
     // as it arrives, then dropped. This keeps memory low, and avoids building the result
     // with Blob.stream() and new Response(stream).blob(), which Safari on iOS handles
     // badly for large files (it uses a huge amount of memory and the game never starts).
+    let saving = cache && !useSaved;
+    const saves = [];
     const downloads = Array.from({ length: count }, async (_, index) => {
       const part = String(index + 1).padStart(2, '0');
-      const response = await fetch(new URL(`${name}-${part}.part`, build), { signal: abort.signal });
-      if (!response.ok) throw new Error(`Could not load ${name} part ${part} (${response.status}).`);
+      const url = new URL(`${name}-${part}.part`, build).href;
+      let response = useSaved ? await cache.match(url) : undefined;
+      if (!response) {
+        if (useSaved) throw new Error(`The saved copy is missing ${name} part ${part}.`);
+        response = await fetch(url, { signal: abort.signal });
+        if (!response.ok) throw new Error(`Could not load ${name} part ${part} (${response.status}).`);
+      }
       const bytes = await response.arrayBuffer();
+      if (saving) saves.push(cache.put(url, new Response(bytes)).catch(() => { saving = false; }));
+      counted.bytes += bytes.byteLength;
       downloaded += bytes.byteLength;
       progress.value = 0.65 * downloaded / webBuild.downloadBytes;
       return bytes;
@@ -113,7 +190,19 @@ export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: 
       writer.abort(error).catch(() => {});
       throw error;
     }
-    return new Blob(await output, { type: contentType });
+    const file = new Blob(await output, { type: contentType });
+
+    // The decompressor checks the gzip checksum, so reaching here means every part was
+    // correct. Only now mark the saved copy as complete. This runs in the background so it
+    // doesn't hold up the game; if saving failed (for example, storage is full), the
+    // partial copy is removed and the next visit downloads it again.
+    if (cache && !useSaved) {
+      void Promise.all(saves).then(() => saving
+        ? cache.put(savedMarker(build, name), new Response(savedLabel(count)))
+        : Promise.reject(new Error('Saving failed.')))
+        .catch(() => forgetSaved(cache, build, name, count));
+    }
+    return file;
   }
 
   async function start() {
@@ -150,6 +239,7 @@ export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: 
         showBanner,
       }, value => { progress.value = 0.65 + 0.35 * value; });
       loading.hidden = true;
+      savedBuilds.then(cache => cache && forgetOlderBuilds(cache, build));
     } catch (error) {
       if (abort.signal.aborted) return;
       console.error(error);

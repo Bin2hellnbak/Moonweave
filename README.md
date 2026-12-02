@@ -50,3 +50,9 @@ It does two things:
 2. Put the cover and screenshots in `assets/games/<name>/`.
 3. Add an entry to `games` in `js/content.js`. Copy an existing one and set `url: 'games/<name>/'` and the `webBuild` details.
 4. Run `node tools/build-pages.mjs`.
+
+## Updating a game
+
+Games are saved on players' devices after the first visit, so repeat visits skip the download.
+
+**Always upload a new build to a new folder**, e.g. `build/20261203/` (or `build/20261203-2/` for a second build on the same day), then update `folder`, the part counts and `downloadBytes` in `js/content.js`. Never replace the files in an existing build folder: players who already saved that build could keep the old version. Saved copies of older builds are deleted automatically the next time the game is played.

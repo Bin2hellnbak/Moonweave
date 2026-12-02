@@ -27,19 +27,45 @@ function applyAppearance() {
 applyAppearance();
 systemTheme.addEventListener('change', applyAppearance);
 
-fullscreen.hidden = !document.fullscreenEnabled;
-fullscreen.addEventListener('click', async () => {
-  try {
-    if (document.fullscreenElement) await document.exitFullscreen();
-    else await player.requestFullscreen();
-  } catch {
-    showBanner('Fullscreen is unavailable in this browser window.', 'warning');
-  }
-});
-document.addEventListener('fullscreenchange', () => {
-  const label = document.fullscreenElement ? 'Exit fullscreen' : 'Enter fullscreen';
+const siteHeader = document.querySelector('.play-site-header');
+let expanded = false;
+
+function updateFullscreenLabel() {
+  const label = document.fullscreenElement || expanded ? 'Exit fullscreen' : 'Enter fullscreen';
   fullscreen.setAttribute('aria-label', label);
   fullscreen.title = label;
+}
+
+function expandInWindow(active) {
+  expanded = active;
+  player.classList.toggle('is-expanded', active);
+  document.body.classList.toggle('player-expanded', active);
+  siteHeader.inert = active;
+  updateFullscreenLabel();
+}
+
+fullscreen.hidden = false;
+fullscreen.addEventListener('click', async () => {
+  if (expanded) {
+    expandInWindow(false);
+  } else if (document.fullscreenElement) {
+    await document.exitFullscreen();
+  } else if (document.fullscreenEnabled) {
+    try {
+      await player.requestFullscreen();
+    } catch {
+      expandInWindow(true);
+    }
+  } else {
+    expandInWindow(true);
+  }
+});
+document.addEventListener('fullscreenchange', updateFullscreenLabel);
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && expanded) {
+    expandInWindow(false);
+    fullscreen.focus();
+  }
 });
 retry.addEventListener('click', () => location.reload());
 

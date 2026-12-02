@@ -52,8 +52,8 @@
 #fullscreen:hover, #retry:hover { color: var(--accent); border-color: var(--accent); }
 #fullscreen:focus-visible, #retry:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #fullscreen svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-#fullscreen .collapse-icon, .player:fullscreen #fullscreen .expand-icon { display: none; }
-.player:fullscreen #fullscreen .collapse-icon { display: block; }
+#fullscreen .collapse-icon, .player:is(:fullscreen, .is-expanded) #fullscreen .expand-icon { display: none; }
+.player:is(:fullscreen, .is-expanded) #fullscreen .collapse-icon { display: block; }
 
 .game {
   position: relative;
@@ -81,9 +81,11 @@
 progress { width: min(15rem, 75%); height: .65rem; accent-color: var(--accent); }
 .warning { margin: 0; padding: .65rem 1rem; color: var(--muted); font-size: .875rem; }
 
-.player:fullscreen { display: flex; flex-direction: column; border: 0; border-radius: 0; }
-.player:fullscreen .game { flex: 1; max-height: none; min-height: 0; aspect-ratio: auto; }
-.player:fullscreen .player-bar { flex-shrink: 0; }
+.player:is(:fullscreen, .is-expanded) { display: flex; flex-direction: column; border: 0; border-radius: 0; }
+.player:is(:fullscreen, .is-expanded) .game { flex: 1; height: auto; max-height: none; min-height: 0; aspect-ratio: auto; }
+.player:is(:fullscreen, .is-expanded) .player-bar { flex-shrink: 0; }
+body.player-expanded { overflow: hidden; }
+.player.is-expanded { position: fixed; inset: 0; z-index: 20; }
 
 @media (max-width: 650px) {
   .play-site-header { height: 3.75rem; }
@@ -91,5 +93,4 @@ progress { width: min(15rem, 75%); height: .65rem; accent-color: var(--accent); 
 
 @media (max-width: 650px) and (orientation: portrait) {
   .game { height: calc(100svh - 9rem); aspect-ratio: auto; max-height: none; }
-  .player:fullscreen .game { height: auto; }
 }

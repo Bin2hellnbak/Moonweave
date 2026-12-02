@@ -143,8 +143,7 @@ function moonweaveSeason(date = new Date()) {
   function refresh() {
     stop(); season = moonweaveSeason();
     toggle?.setAttribute('aria-checked',String(enabled));
-    const fullscreen = document.fullscreenElement || document.body.classList.contains('player-expanded');
-    const active = enabled && !!season && !fullscreen;
+    const active = enabled && !!season && !document.fullscreenElement;
     canvas.hidden = !active;
     document.documentElement.dataset.season = active ? season : 'none';
     if (active) rebuild();
@@ -168,7 +167,6 @@ function moonweaveSeason(date = new Date()) {
   window.addEventListener('resize',refresh);
   document.addEventListener('visibilitychange',refresh);
   document.addEventListener('fullscreenchange',refresh);
-  document.addEventListener('moonweave:player-view-change',refresh);
   motion.addEventListener('change',refresh);
   new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-accent']});
   refresh();

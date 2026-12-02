@@ -24,14 +24,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  min-height: 3.5rem;
-  padding: .375rem clamp(.75rem, 2vw, 1.125rem);
+  min-height: calc(44px + 1.25rem + 1px);
+  padding: .625rem;
   border-bottom: 1px solid var(--border);
 }
 
 .player-bar h1 {
   max-width: none;
-  margin: 0;
+  margin: 0 0 0 .375rem;
   font-size: clamp(1.125rem, 3.5vw, 1.5rem);
   font-weight: 600;
   letter-spacing: -.035em;
@@ -52,8 +52,6 @@
 #fullscreen:hover, #retry:hover { color: var(--accent); border-color: var(--accent); }
 #fullscreen:focus-visible, #retry:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #fullscreen svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-#fullscreen .collapse-icon, .player:is(:fullscreen, .is-expanded) #fullscreen .expand-icon { display: none; }
-.player:is(:fullscreen, .is-expanded) #fullscreen .collapse-icon { display: block; }
 
 .game {
   position: relative;
@@ -81,26 +79,14 @@
 progress { width: min(15rem, 75%); height: .65rem; accent-color: var(--accent); }
 .warning { margin: 0; padding: .65rem 1rem; color: var(--muted); font-size: .875rem; }
 
-.player:is(:fullscreen, .is-expanded) { display: flex; flex-direction: column; border: 0; border-radius: 0; }
-.player:is(:fullscreen, .is-expanded) .game { flex: 1; height: auto; max-height: none; min-height: 0; aspect-ratio: auto; }
+.player:fullscreen { display: flex; flex-direction: column; border: 0; border-radius: 0; }
+.player:fullscreen .game { flex: 1; max-height: none; min-height: 0; aspect-ratio: auto; }
 .player:fullscreen .player-bar { display: none; }
-body.player-expanded { overflow: hidden; }
-.player.is-expanded { position: fixed; inset: 0; z-index: 20; }
-.player.is-expanded .player-bar {
-  position: absolute;
-  z-index: 1;
-  right: max(.75rem, env(safe-area-inset-right));
-  bottom: max(.75rem, env(safe-area-inset-bottom));
-  min-height: 0;
-  padding: 0;
-  border: 0;
-}
-.player.is-expanded .player-bar h1 { display: none; }
 
 @media (max-width: 650px) {
   .play-site-header { height: 3.75rem; }
 }
 
 @media (max-width: 650px) and (orientation: portrait) {
-  .game { height: calc(100svh - 9rem); aspect-ratio: auto; max-height: none; }
+  .game { aspect-ratio: 4 / 5; max-height: min(31rem, calc(100svh - 10.5rem)); }
 }

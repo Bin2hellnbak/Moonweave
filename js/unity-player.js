@@ -104,11 +104,55 @@ export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: 
   });
   retry.addEventListener('click', () => location.reload());
 
+  // A friendly note under the progress bar explaining why loading can take a while.
+  const onAppleMobile = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // iPadOS reports as a Mac
+  const note = document.createElement('div');
+  note.className = 'loading-note';
+  note.setAttribute('role', 'note');
+  note.hidden = true;
+  progress.after(note);
+
+  function showNote(heading, text) {
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    icon.setAttribute('class', 'loading-note-icon');
+    icon.setAttribute('viewBox', '0 0 24 24');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.innerHTML = '<path d="M12 3.5 13.8 9l5.7.2-4.5 3.5 1.6 5.5L12 15l-4.6 3.2L9 12.7 4.5 9.2l5.7-.2Z"/>';
+    const words = document.createElement('div');
+    const label = document.createElement('strong');
+    label.textContent = heading;
+    const body = document.createElement('span');
+    body.textContent = text;
+    words.append(label, body);
+    note.replaceChildren(icon, words);
+    note.hidden = false;
+  }
+
+  async function explainLoading() {
+    const cache = await savedBuilds;
+    const saved = cache && (await Promise.all([
+      isSaved(cache, build, 'data', savedLabel(webBuild.dataParts)),
+      isSaved(cache, build, 'wasm', savedLabel(webBuild.wasmParts)),
+    ])).every(Boolean);
+    if (saved) {
+      status.textContent = `Loading ${title} from your device…`;
+      if (onAppleMobile) showNote('Almost ready', 'On iPhone and iPad, starting the game can take a little longer.');
+    } else if (cache) {
+      showNote('First load takes a little longer',
+        `${title} is being saved on your device, so next time it starts much faster.` +
+        (onAppleMobile ? ' On iPhone and iPad, the last step can take a little extra time.' : ''));
+    } else if (onAppleMobile) {
+      showNote('This can take a little while', 'On iPhone and iPad, games take a little longer to load.');
+    }
+  }
+
   function showBanner(message, type) {
     if (type === 'error') {
       status.textContent = message;
       progress.hidden = true;
       retry.hidden = false;
+      note.hidden = true;
       loading.hidden = false;
     } else {
       warning.textContent = message;
@@ -212,6 +256,8 @@ export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: 
       retry.hidden = true;
       return;
     }
+    await explainLoading().catch(() => {});
+    if (abort.signal.aborted) return;
     try {
       const [createUnityInstance, data, wasm] = await Promise.all([
         loadUnityLoader(build),
@@ -221,6 +267,7 @@ export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: 
       if (abort.signal.aborted) return;
       urls.push(URL.createObjectURL(data), URL.createObjectURL(wasm));
       status.textContent = 'Starting ' + title + '…';
+      if (onAppleMobile) showNote('Almost there', 'iPhone and iPad take a little longer to start the game. Hang tight!');
       instance = await createUnityInstance(canvas, {
         dataUrl: urls[0],
         codeUrl: urls[1],

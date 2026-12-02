@@ -79,3 +79,27 @@ progress { width: min(15rem, 75%); height: .65rem; accent-color: var(--accent); 
 @media (max-width: 650px) and (orientation: portrait) {
   .game { aspect-ratio: 4 / 5; max-height: min(31rem, calc(100svh - 10.5rem)); }
 }
+
+/* Note under the progress bar explaining why loading can take a while. */
+.loading-note {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  max-width: min(23rem, 100%);
+  margin-top: .5rem;
+  padding: .85rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 0% 0%, var(--accent-soft), transparent 70%), var(--surface-raised);
+  color: var(--muted);
+  font-size: .875rem;
+  line-height: 1.45;
+  text-align: left;
+  animation: loading-note-in .45s ease-out .2s both;
+}
+.loading-note strong { display: block; margin-bottom: .15rem; color: var(--text); font-weight: 600; }
+.loading-note-icon { flex: 0 0 18px; width: 18px; height: 18px; margin-top: .1rem; fill: var(--accent); }
+@keyframes loading-note-in { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .loading-note { animation: none; } }
+/* Short screens (a phone held sideways): keep just the heading so nothing is cut off. */
+@media (max-height: 430px) { .loading-note span { display: none; } }

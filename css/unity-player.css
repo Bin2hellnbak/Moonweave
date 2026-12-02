@@ -103,3 +103,42 @@ progress { width: min(15rem, 75%); height: .65rem; accent-color: var(--accent); 
 @media (prefers-reduced-motion: reduce) { .loading-note { animation: none; } }
 /* Short screens (a phone held sideways): keep just the heading so nothing is cut off. */
 @media (max-height: 430px) { .loading-note span { display: none; } }
+
+/* One-time notice under the game: progress is saved in this browser only. */
+.progress-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: .85rem;
+  margin-top: 1rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: radial-gradient(ellipse at 0% 0%, var(--accent-soft), transparent 70%), var(--surface);
+  animation: loading-note-in .45s ease-out .3s both;
+}
+.progress-notice-icon {
+  flex: 0 0 22px; width: 22px; height: 22px; margin-top: .05rem;
+  fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round;
+}
+.progress-notice > div { flex: 1; min-width: 0; }
+.progress-notice h2 { margin: 0 0 .2rem; font-size: .95rem; font-weight: 600; letter-spacing: -.01em; }
+.progress-notice p { margin: 0; color: var(--muted); font-size: .875rem; line-height: 1.5; max-width: 60ch; }
+.progress-notice-button {
+  flex: 0 0 auto;
+  align-self: center;
+  min-height: 40px;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: .875rem;
+  font-weight: 650;
+}
+.progress-notice-button:hover { background: var(--accent-strong); }
+.progress-notice-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .progress-notice { animation: none; } }
+@media (max-width: 650px) {
+  .progress-notice { flex-wrap: wrap; }
+  .progress-notice-button { flex-basis: 100%; }
+}

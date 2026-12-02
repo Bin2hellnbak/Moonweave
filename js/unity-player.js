@@ -68,6 +68,44 @@ async function forgetOlderBuilds(cache, build) {
   }
 }
 
+// Games keep their saves in this browser's storage (Unity uses IndexedDB). Tell players
+// once, so they don't wipe their progress by clearing website data without knowing.
+const PROGRESS_NOTICE_KEY = 'moonweave-progress-notice';
+
+function showProgressNotice(page, onAppleMobile) {
+  try {
+    if (localStorage.getItem(PROGRESS_NOTICE_KEY) === 'seen') return;
+  } catch {
+    // Storage blocked: show the notice, since saving progress may not work either.
+  }
+  const desktopSafari = !onAppleMobile && /Safari/.test(navigator.userAgent) &&
+    !/Chrome|Chromium|CriOS|Edg|OPR|Firefox|FxiOS/.test(navigator.userAgent);
+  let text = 'It’s kept on this device only. Clearing your browser history or website data, ' +
+    'or playing in a private window, will erase it.';
+  if (onAppleMobile) {
+    text += ' On iPhone and iPad, saves can also be cleared if you don’t play for about a week. ' +
+      'Adding Moonweave to your Home Screen helps keep them safe.';
+  } else if (desktopSafari) {
+    text += ' Safari can also clear saves if you don’t play for about a week.';
+  }
+
+  const notice = document.createElement('aside');
+  notice.className = 'progress-notice';
+  notice.setAttribute('aria-labelledby', 'progress-notice-title');
+  notice.innerHTML = '<svg class="progress-notice-icon" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M5 4.5h11.5L19.5 7.5V19a.5.5 0 0 1-.5.5H5a.5.5 0 0 1-.5-.5V5a.5.5 0 0 1 .5-.5Z"/>' +
+    '<path d="M8 4.5v4.5h7V4.5M8 19.5v-5.5h8v5.5"/></svg>' +
+    '<div><h2 id="progress-notice-title"></h2><p></p></div>' +
+    '<button type="button" class="progress-notice-button">Got it</button>';
+  notice.querySelector('h2').textContent = 'Your progress is saved in this browser';
+  notice.querySelector('p').textContent = text;
+  notice.querySelector('button').addEventListener('click', () => {
+    try { localStorage.setItem(PROGRESS_NOTICE_KEY, 'seen'); } catch {}
+    notice.remove();
+  });
+  page.querySelector('#player').after(notice);
+}
+
 export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: audioContext, elements: audioElements } = {}) {
   const canvas = page.querySelector('#canvas');
   const player = page.querySelector('#player');
@@ -112,6 +150,7 @@ export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: 
   note.setAttribute('role', 'note');
   note.hidden = true;
   progress.after(note);
+  showProgressNotice(page, onAppleMobile);
 
   function showNote(heading, text) {
     const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');

@@ -1,0 +1,22 @@
+rules_version = '2';
+
+// Paste this into Firebase console → Firestore Database → Rules, then press Publish.
+//
+// Each signed-in player can read, write and delete only their own game saves:
+//   users/<their user id>/saves/<game id>   { data: string, updatedAt: server time }
+// Nobody can read anyone else's saves, and nothing else in the database can be used.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/saves/{game} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && game.matches('^[a-z0-9-]{1,40}$')
+        && request.resource.data.keys().hasOnly(['data', 'updatedAt'])
+        && request.resource.data.data is string
+        && request.resource.data.data.size() <= 900000
+        && request.resource.data.updatedAt == request.time;
+    }
+  }
+}

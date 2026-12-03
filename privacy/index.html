@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-accent="purple">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100e18">
+  <title>Privacy · Moonweave</title>
+  <link rel="icon" href="/assets/branding/moon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/styles.css">
+  <script>
+    // Use the theme and accent chosen on the main site.
+    try {
+      const saved = JSON.parse(localStorage.getItem('moonweave.appearance.v1') || '{}') || {};
+      const theme = saved.theme || 'system';
+      document.documentElement.dataset.theme = theme === 'system'
+        ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : theme;
+      if (saved.accent) document.documentElement.dataset.accent = saved.accent;
+    } catch {}
+  </script>
+  <style>
+    .privacy { max-width: 680px; padding: 40px 0 60px; }
+    .privacy h1 { margin-top: 0; }
+    .privacy h2 { font-size: 19px; letter-spacing: -.3px; margin: 34px 0 8px; }
+    .privacy p, .privacy li { color: var(--muted); line-height: 1.7; }
+    .privacy ul { padding-left: 20px; }
+    .privacy strong { color: var(--text); font-weight: 600; }
+    .privacy a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+    .privacy .updated { font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="site-shell">
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="Moonweave home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M25 21.8A12 12 0 0 1 10.2 7a12 12 0 1 0 14.8 14.8Z"/><path class="spark" d="m23 3 1.2 3.8L28 8l-3.8 1.2L23 13l-1.2-3.8L18 8l3.8-1.2Z"/></svg><span>Moonweave</span></a>
+    </header>
+    <main class="privacy">
+      <h1>Privacy</h1>
+      <p class="updated">Last updated 3 December 2026</p>
+      <p>Moonweave (moonweave.net) is a small games website. This page explains what information it keeps, and why. In short: you can play without an account, nothing is used for ads or sold, and you can delete your account whenever you like.</p>
+
+      <h2>Playing without an account</h2>
+      <p>Your game progress and site settings (theme, music, and whether you've seen a notice) are stored only in your browser on your device. Game files are also saved there so games load faster next time. None of this is sent to us. Clearing your browser's website data removes it.</p>
+
+      <h2>If you sign in</h2>
+      <p>Signing in is optional. When you sign in with Google, we receive and keep:</p>
+      <ul>
+        <li><strong>Your name, email address and profile picture</strong> from your Google account, so you can see which account you're using.</li>
+        <li><strong>An account ID</strong> that links you to your saves.</li>
+        <li><strong>Your game saves</strong>, so you can continue on any device.</li>
+      </ul>
+      <p>We use this only to run your account and keep your progress. Your Google password is never shared with us.</p>
+
+      <h2>Where it's stored</h2>
+      <p>Accounts and saves are handled by Google Firebase (Firebase Authentication and Cloud Firestore), which processes the data on our behalf. Game saves are stored in Google's London data centre (europe-west2). Each person's saves can only be read by them.</p>
+
+      <h2>How long we keep it</h2>
+      <p>Until you delete your account. To delete it, sign in, open the account menu at the top of the site and choose <strong>Delete account</strong>. This removes your account and all game progress saved to it straight away.</p>
+
+      <h2>What we don't do</h2>
+      <p>No adverts, no tracking or analytics, and we never sell or share your information.</p>
+
+      <h2>Your rights</h2>
+      <p>You can ask to see, correct or delete the information we hold about you. If you're unhappy with how it's handled, you can complain to the UK Information Commissioner's Office at <a href="https://ico.org.uk/make-a-complaint/">ico.org.uk</a>.</p>
+
+      <h2>Children</h2>
+      <p>If you're under 13, please ask a parent or guardian before signing in. You can always play without an account.</p>
+
+      <h2>Contact</h2>
+      <p>Questions or requests: contact us through <a href="https://github.com/Bin2hellnbak/Moonweave">Moonweave on GitHub</a>.</p>
+    </main>
+  </div>
+</body>
+</html>

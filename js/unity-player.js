@@ -186,6 +186,13 @@ export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: 
   abort.signal.addEventListener('abort', () => setExpanded(false));
   retry.addEventListener('click', () => location.reload());
 
+  // Games that save through Moonweave keep the account's progress, so after signing in or out
+  // the running game still has the old account's progress until it's reloaded.
+  window.__moonweaveGameUsesSaves = false; // Set by the game's Moonweave Unity plugin.
+  window.addEventListener('moonweave:accountchange', () => {
+    if (window.__moonweaveGameUsesSaves) showBanner(`Your account changed. Reload ${title} to use the right progress.`, 'warning');
+  }, { signal: abort.signal });
+
   // A friendly note under the progress bar explaining why loading can take a while.
   const onAppleMobile = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // iPadOS reports as a Mac

@@ -235,6 +235,8 @@ async function loadFirebase() {
     if (next?.uid !== previous?.uid) {
       profile = null;
       editing = null;
+      deleting = false;
+      emailMode = 'sign-in';
     }
     if (next && (first || changed)) switching = moveGuestSaves(next.uid).catch(() => {});
     if (!next && previous) forgetLocal(previous.uid); // Signed out: remove that account's copies here.
@@ -273,17 +275,46 @@ async function signIn() {
   }
 }
 
+async function signInWithEmail(email, password) {
+  const { auth, authApi } = firebase;
+  await authApi.signInWithEmailAndPassword(auth, email, password);
+}
+
+async function createEmailAccount(email, password) {
+  const { auth, authApi } = firebase;
+  const { user: created } = await authApi.createUserWithEmailAndPassword(auth, email, password);
+  await authApi.sendEmailVerification(created).catch(error => console.warn('Moonweave: could not send the confirmation email.', error));
+}
+
+async function sendPasswordReset(email) {
+  const { auth, authApi } = firebase;
+  await authApi.sendPasswordResetEmail(auth, email);
+}
+
+function signsInWith(providerId) {
+  return Boolean(user?.providerData?.some(provider => provider.providerId === providerId));
+}
+
+// Email accounts that haven't clicked the link in their confirmation email yet.
+function needsEmailConfirmation() {
+  return signsInWith('password') && !user.emailVerified;
+}
+
 async function signOut() {
   await flushAllCloudSaves();
   await firebase.authApi.signOut(firebase.auth);
 }
 
-async function deleteAccount() {
+async function deleteAccount(password) {
   const { auth, authApi } = firebase;
   const uid = user.uid;
-  // Confirm it's really them first (Google requires a recent sign-in to delete an account),
-  // so nothing is removed if they cancel.
-  await authApi.reauthenticateWithPopup(auth.currentUser, new authApi.GoogleAuthProvider());
+  // Confirm it's really them first (Firebase requires a recent sign-in to delete an account),
+  // so nothing is removed if they cancel: with Google, or by typing their password.
+  if (signsInWith('google.com')) {
+    await authApi.reauthenticateWithPopup(auth.currentUser, new authApi.GoogleAuthProvider());
+  } else {
+    await authApi.reauthenticateWithCredential(auth.currentUser, authApi.EmailAuthProvider.credential(user.email, password));
+  }
   pendingCloud.forEach(pending => clearTimeout(pending.timer));
   pendingCloud.clear();
   const { api, db } = await getFirestore();
@@ -420,6 +451,9 @@ function avatarElement(picture, className = 'profile-avatar', photoURL = user?.p
 const HINT_KEY = 'moonweave-account-hint';
 let shownKey;
 let editing = null; // While editing: { username, picture } being chosen.
+let emailMode = 'sign-in'; // Signed out: 'sign-in', 'create' or 'reset'.
+let formEmail = '';        // Kept when switching between those forms.
+let deleting = false;      // Email accounts: asking for the password before deleting.
 
 function readHint() {
   try {
@@ -440,8 +474,9 @@ function rememberHint() {
 function showPanel(open) {
   panel.hidden = !open;
   toggle.setAttribute('aria-expanded', String(open));
-  if (!open && editing) {
+  if (!open && (editing || deleting)) {
     editing = null;
+    deleting = false;
     renderPanel();
   }
 }
@@ -454,6 +489,24 @@ function setMessage(text) {
   }
 }
 
+const ERROR_MESSAGES = {
+  'auth/popup-blocked': 'Your browser blocked the sign-in window. Allow pop-ups and try again.',
+  'auth/unauthorized-domain': 'Sign-in isn’t set up for this address yet.',
+  'auth/network-request-failed': 'You seem to be offline. Try again in a moment.',
+  'unavailable': 'You seem to be offline. Try again in a moment.',
+  'auth/invalid-email': 'That email address doesn’t look right.',
+  'auth/missing-email': 'Enter your email address.',
+  'auth/missing-password': 'Enter your password.',
+  'auth/invalid-credential': 'Email or password is incorrect. If you usually sign in with Google, use Continue with Google.',
+  'auth/wrong-password': 'That password is incorrect.',
+  'auth/user-not-found': 'Email or password is incorrect.',
+  'auth/email-already-in-use': 'There’s already an account with this email. Sign in instead, or use Continue with Google if that’s how you joined.',
+  'auth/weak-password': 'Choose a longer password (at least 8 characters).',
+  'auth/too-many-requests': 'Too many attempts. Wait a few minutes and try again.',
+  'auth/user-disabled': 'This account has been disabled.',
+  'auth/operation-not-allowed': 'Email sign-in isn’t switched on yet.',
+};
+
 async function run(button, action, failure) {
   button.disabled = true;
   setMessage('');
@@ -462,10 +515,7 @@ async function run(button, action, failure) {
   } catch (error) {
     if (error.code === 'auth/popup-closed-by-user' || error.code === 'auth/cancelled-popup-request') return;
     console.error(error);
-    setMessage(error.code === 'auth/popup-blocked' ? 'Your browser blocked the sign-in window. Allow pop-ups and try again.'
-      : error.code === 'auth/unauthorized-domain' ? 'Sign-in isn’t set up for this address yet.'
-      : error.code === 'auth/network-request-failed' || error.code === 'unavailable'
-        ? 'You seem to be offline. Try again in a moment.' : failure);
+    setMessage(ERROR_MESSAGES[error.code] || failure);
   } finally {
     if (button.isConnected) button.disabled = false;
   }
@@ -491,7 +541,7 @@ function render(shown = shownProfile()) {
     toggle.setAttribute('aria-label', shown ? `Account${shown.username ? ': ' + shown.username : ''}` : 'Sign in');
     toggle.hidden = false;
   }
-  if (!editing) renderPanel(shown);
+  if (!editing && !deleting) renderPanel(shown);
 }
 
 const GOOGLE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.2-2.2H12v4.2h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.6Z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24Z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1Z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.8 3.6-4.9 6.7-4.9Z"/></svg>';
@@ -499,20 +549,17 @@ const DICE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 
 function renderPanel(shown = shownProfile()) {
   if (editing) return renderEditor();
-  if (!shown) {
-    panel.innerHTML = `
-      <h2>Save your progress</h2>
-      <p>Sign in to keep your game progress in your account and pick it up on any device. It’s optional — you can always play without an account.</p>
-      <p class="account-message" role="alert" hidden></p>
-      <button class="account-button google" type="button" data-action="sign-in">${GOOGLE_ICON}Continue with Google</button>
-      <div class="account-links"><a href="privacy/">Privacy</a></div>`;
-    return;
-  }
+  if (!shown) return renderSignedOut();
+  if (deleting) return renderDeleteConfirm();
   panel.innerHTML = `
     <div class="account-profile">
       <div class="account-who"><h2></h2><p class="account-email"></p></div>
     </div>
     <button class="account-button" type="button" data-action="edit"${profile ? '' : ' disabled'}>Edit username and picture</button>
+    <div class="account-notice" hidden>
+      <p>Please confirm your email address. We sent you a link — check your spam folder if it’s not there.</p>
+      <button type="button" data-action="resend">Send it again</button>
+    </div>
     <p class="account-note">Your game progress is saved to your account, so you can pick it up on any device. Only you can see your email.</p>
     <p class="account-message" role="alert" hidden></p>
     <button class="account-button" type="button" data-action="sign-out">Sign out</button>
@@ -522,11 +569,65 @@ function renderPanel(shown = shownProfile()) {
     </div>`;
   panel.querySelector('.account-profile').prepend(avatarElement(shown.picture, 'profile-avatar large', shown.photoURL ?? user?.photoURL));
   panel.querySelector('h2').textContent = shown.username || 'Loading…';
+  panel.querySelector('.account-notice').hidden = !needsEmailConfirmation();
   // Let a long email wrap before the @ rather than in the middle of a word.
   const email = user?.email || '';
   const at = email.indexOf('@');
   panel.querySelector('.account-email').replaceChildren(
     ...(at > 0 ? [email.slice(0, at), document.createElement('wbr'), email.slice(at)] : [email]));
+}
+
+const EMAIL_FORMS = {
+  'sign-in': { title: 'Save your progress', button: 'Sign in', password: 'current-password' },
+  create: { title: 'Create an account', button: 'Create account', password: 'new-password' },
+  reset: { title: 'Reset your password', button: 'Send reset link' },
+};
+
+function renderSignedOut() {
+  const form = EMAIL_FORMS[emailMode];
+  panel.innerHTML = `
+    <h2>${form.title}</h2>
+    <p>${emailMode === 'reset'
+      ? 'Enter your account’s email and we’ll send you a link to choose a new password.'
+      : 'Keep your game progress in your account and pick it up on any device. It’s optional — you can always play without an account.'}</p>
+    <p class="account-message" role="alert" hidden></p>
+    ${emailMode === 'reset' ? '' : `
+    <button class="account-button google" type="button" data-action="sign-in">${GOOGLE_ICON}Continue with Google</button>
+    <div class="account-divider"><span>or use your email</span></div>`}
+    <form class="email-form" data-form="${emailMode}" novalidate>
+      <label class="field-label" for="account-email-input">Email</label>
+      <input id="account-email-input" name="email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" required>
+      ${form.password ? `
+      <label class="field-label" for="account-password-input">Password</label>
+      <input id="account-password-input" name="password" type="password" autocomplete="${form.password}" required>
+      ${emailMode === 'create' ? '<p class="field-help">At least 8 characters.</p>' : ''}` : ''}
+      <button class="account-button primary" type="submit">${form.button}</button>
+    </form>
+    <div class="account-links email-links">
+      ${emailMode === 'sign-in'
+        ? '<button type="button" data-action="mode-reset">Forgot password?</button><button type="button" data-action="mode-create">Create an account</button>'
+        : emailMode === 'create'
+          ? '<button type="button" data-action="mode-sign-in">Already have an account? Sign in</button>'
+          : '<button type="button" data-action="mode-sign-in">Back to sign in</button>'}
+    </div>
+    <div class="account-links"><a href="privacy/">Privacy</a></div>`;
+  panel.querySelector('#account-email-input').value = formEmail;
+}
+
+function renderDeleteConfirm() {
+  panel.innerHTML = `
+    <h2>Delete your account?</h2>
+    <p>This removes your account and all game progress saved to it. It can’t be undone.</p>
+    <form class="email-form" data-form="delete" novalidate>
+      <label class="field-label" for="account-password-input">Enter your password to confirm</label>
+      <input id="account-password-input" name="password" type="password" autocomplete="current-password" required>
+      <p class="account-message" role="alert" hidden></p>
+      <div class="edit-actions">
+        <button class="account-button" type="button" data-action="cancel-delete">Cancel</button>
+        <button class="account-button danger" type="submit">Delete</button>
+      </div>
+    </form>`;
+  panel.querySelector('#account-password-input').focus();
 }
 
 function renderEditor() {
@@ -595,6 +696,16 @@ panel.addEventListener('click', async event => {
     editing = null;
     return renderPanel();
   }
+  if (action.startsWith('mode-')) {
+    formEmail = panel.querySelector('#account-email-input')?.value.trim() ?? formEmail;
+    emailMode = action.slice(5);
+    renderPanel();
+    return panel.querySelector('#account-email-input').focus();
+  }
+  if (action === 'cancel-delete') {
+    deleting = false;
+    return renderPanel();
+  }
   if (action === 'save-profile') {
     const problem = usernameProblem(editing.username);
     if (problem) {
@@ -621,9 +732,72 @@ panel.addEventListener('click', async event => {
   } else if (action === 'sign-out') {
     void run(button, signOut, 'Couldn’t sign out. Please try again.');
   } else if (action === 'delete') {
+    if (!signsInWith('google.com')) {
+      deleting = true; // Ask for their password instead of a Google pop-up.
+      return renderPanel();
+    }
     if (!confirm('Delete your Moonweave account and all game progress saved to it? This can’t be undone.')) return;
     void run(button, async () => { await deleteAccount(); showPanel(false); }, 'Couldn’t delete your account. Please try again.');
+  } else if (action === 'resend') {
+    void run(button, async () => {
+      await firebase.authApi.sendEmailVerification(firebase.auth.currentUser);
+      setMessage('Sent! Check your inbox.');
+    }, 'Couldn’t send the email. Please try again later.');
   }
+});
+
+// The email forms: sign in, create an account, reset a password, and confirm a delete.
+panel.addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.target;
+  const button = form.querySelector('[type="submit"]');
+  const email = form.elements.email?.value.trim() ?? '';
+  const password = form.elements.password?.value ?? '';
+  const kind = form.dataset.form;
+  if (kind !== 'delete') {
+    formEmail = email;
+    if (!email) return setMessage('Enter your email address.');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setMessage('That email address doesn’t look right.');
+  }
+  if (kind !== 'reset' && !password) return setMessage('Enter your password.');
+  if (kind === 'create' && password.length < 8) return setMessage('Choose a password with at least 8 characters.');
+
+  if (!firebase) {
+    button.disabled = true;
+    await ready;
+    if (button.isConnected) button.disabled = false;
+    if (!firebase) return setMessage('Sign-in couldn’t load. Check your connection and reload the page.');
+  }
+  if (kind === 'sign-in') {
+    void run(button, () => signInWithEmail(email, password), 'Sign-in didn’t work. Please try again.');
+  } else if (kind === 'create') {
+    void run(button, () => createEmailAccount(email, password), 'Couldn’t create your account. Please try again.');
+  } else if (kind === 'reset') {
+    void run(button, async () => {
+      await sendPasswordReset(email);
+      emailMode = 'sign-in';
+      renderPanel();
+      setMessage(`If there’s an account for ${email}, we’ve sent a link to reset its password. Check your spam folder too.`);
+    }, 'Couldn’t send the reset email. Please try again.');
+  } else if (kind === 'delete') {
+    void run(button, async () => {
+      try {
+        await deleteAccount(password);
+      } catch (error) {
+        // Here they're already signed in, so a rejected password just means it was mistyped.
+        if (error.code === 'auth/invalid-credential') throw Object.assign(new Error(error.message), { code: 'auth/wrong-password' });
+        throw error;
+      }
+      deleting = false;
+      showPanel(false);
+    }, 'Couldn’t delete your account. Please try again.');
+  }
+});
+
+// When someone comes back after clicking the link in their confirmation email, notice it.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !user || !needsEmailConfirmation()) return;
+  user.reload().then(() => { if (!editing && !deleting) renderPanel(); }).catch(() => {});
 });
 
 panel.addEventListener('keydown', event => {

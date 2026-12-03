@@ -204,7 +204,11 @@ window.Moonweave = {
   saves: { load, save, flush: flushAllCloudSaves },
   account: {
     // Never the Google name or photo: only the username and picture the player chose.
-    get user() { return user && { username: profile?.username ?? null, avatar: profile?.avatar ? { ...profile.avatar } : null }; },
+    get user() {
+      if (!user) return null;
+      const picture = profile?.picture ?? null;
+      return { username: profile?.username ?? null, picture, pictureUrl: picture === 'google' ? user.photoURL || null : null };
+    },
     onChange(listener) { listeners.add(listener); return () => listeners.delete(listener); },
   },
 };
@@ -293,24 +297,29 @@ async function deleteAccount() {
 // ---------- Profiles: username and picture ----------
 //
 // Everyone gets a random username and picture on first sign-in, which they can change. The Google
-// name and photo are never shown. Stored at users/<uid> as { username, avatar: { icon, colour } }.
+// name is never shown. The picture is their Google photo to start with, or one of the preset pictures.
+// Stored at users/<uid> as { username, picture } where picture is 'google' or a preset id.
 
-const AVATAR_ICONS = {
-  moon: '<path d="M18.2 15.4A7.6 7.6 0 0 1 8.6 5.8a7.6 7.6 0 1 0 9.6 9.6Z"/>',
-  star: '<path d="m12 3.5 2.5 5.3 5.8.7-4.3 4 1.1 5.8L12 16.5l-5.1 2.8L8 13.5l-4.3-4 5.8-.7Z"/>',
-  planet: '<circle cx="12" cy="12" r="5"/><path d="M4.2 16.3c1.2 1.4 5.3.6 9.2-1.7s6.5-5.5 6.4-7.3c-.1-.8-1.4-1.1-3.3-.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
-  heart: '<path d="M12 19.5s-7-4.3-7-9.3A4 4 0 0 1 12 7.6a4 4 0 0 1 7 2.6c0 5-7 9.3-7 9.3Z"/>',
-  bolt: '<path d="M13.2 3 6 13.2h5.3L10.6 21l7.4-10.3h-5.4Z"/>',
-  flame: '<path d="M12 21a6 6 0 0 1-6-6c0-3.6 3-5.6 3.7-9.3 2.4 1.4 3.8 3.6 3.8 5.6.9-.8 1.4-2 1.4-3.2 1.9 1.7 3.1 4.2 3.1 6.9a6 6 0 0 1-6 6Z"/>',
-  cat: '<path d="M5.5 4.5 9 8a8.6 8.6 0 0 1 6 0l3.5-3.5v8a6.5 6.5 0 0 1-13 0Z"/>',
-  ghost: '<path d="M12 3.5a6.5 6.5 0 0 1 6.5 6.5v9.5l-2.2-1.6-2.1 1.6-2.2-1.6-2.2 1.6-2.1-1.6-2.2 1.6V10A6.5 6.5 0 0 1 12 3.5Z"/>',
-  gem: '<path d="M7.5 4.5h9l3.8 4.8L12 19.8 3.7 9.3Z"/>',
-  crown: '<path d="m3.5 8 4.4 3.8L12 5.5l4.1 6.3L20.5 8l-1.8 10H5.3Z"/>',
+// Preset pictures: an icon on its own colour. Parts drawn with class "cut" show the background
+// colour through the icon (like the buttons on the gamepad).
+const PICTURES = {
+  gamepad: ['#8cbbff', '<path d="M7.2 7.5h9.6a4.7 4.7 0 0 1 4.5 6l-1.1 3.8a2.4 2.4 0 0 1-4 1L14 16h-4l-2.2 2.3a2.4 2.4 0 0 1-4-1l-1.1-3.8a4.7 4.7 0 0 1 4.5-6Z"/><path class="cut" d="M7.4 10.3h1.3v1.4h1.4V13H8.7v1.4H7.4V13H6v-1.3h1.4Z"/><circle class="cut" cx="15.6" cy="11.2" r="1"/><circle class="cut" cx="17.5" cy="13.1" r="1"/>'],
+  dice: ['#f39a7b', '<rect x="4.5" y="4.5" width="15" height="15" rx="3.5"/><circle class="cut" cx="9" cy="9" r="1.4"/><circle class="cut" cx="12" cy="12" r="1.4"/><circle class="cut" cx="15" cy="15" r="1.4"/>'],
+  trophy: ['#f2c66d', '<path d="M7.5 4.5h9v4a4.5 4.5 0 0 1-3.6 4.4V16h2.6v3.5h-7V16h2.6v-3.1A4.5 4.5 0 0 1 7.5 8.5Z"/><path d="M7.5 6.5H5v1.2a3 3 0 0 0 2.8 3M16.5 6.5H19v1.2a3 3 0 0 1-2.8 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'],
+  rocket: ['#b49aff', '<path d="M12 3c2.9 1.9 4.3 5 4.3 8.7v3.1l1.9 2.4v2.5l-3.3-1.4H9.1l-3.3 1.4v-2.5l1.9-2.4v-3.1C7.7 8 9.1 4.9 12 3Z"/><circle class="cut" cx="12" cy="9.6" r="1.7"/>'],
+  star: ['#6fd3cb', '<path d="m12 3.5 2.5 5.3 5.8.7-4.3 4 1.1 5.8L12 16.5l-5.1 2.8L8 13.5l-4.3-4 5.8-.7Z"/>'],
+  moon: ['#9fa8ff', '<path d="M18.2 15.4A7.6 7.6 0 0 1 8.6 5.8a7.6 7.6 0 1 0 9.6 9.6Z"/>'],
+  planet: ['#93d6a0', '<circle cx="12" cy="12" r="5"/><path d="M4.2 16.3c1.2 1.4 5.3.6 9.2-1.7s6.5-5.5 6.4-7.3c-.1-.8-1.4-1.1-3.3-.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>'],
+  crown: ['#ffd76a', '<path d="m3.5 8 4.4 3.8L12 5.5l4.1 6.3L20.5 8l-1.8 10H5.3Z"/>'],
+  heart: ['#f5868f', '<path d="M12 19.5s-7-4.3-7-9.3A4 4 0 0 1 12 7.6a4 4 0 0 1 7 2.6c0 5-7 9.3-7 9.3Z"/>'],
+  bolt: ['#f7b267', '<path d="M13.2 3 6 13.2h5.3L10.6 21l7.4-10.3h-5.4Z"/>'],
+  ghost: ['#c9cfdf', '<path d="M12 3.5a6.5 6.5 0 0 1 6.5 6.5v9.5l-2.2-1.6-2.1 1.6-2.2-1.6-2.2 1.6-2.1-1.6-2.2 1.6V10A6.5 6.5 0 0 1 12 3.5Z"/><circle class="cut" cx="9.6" cy="10.5" r="1.2"/><circle class="cut" cx="14.4" cy="10.5" r="1.2"/>'],
+  cat: ['#ef9fbe', '<path d="M5.5 4.5 9 8a8.6 8.6 0 0 1 6 0l3.5-3.5v8a6.5 6.5 0 0 1-13 0Z"/><circle class="cut" cx="9.4" cy="12.4" r="1.1"/><circle class="cut" cx="14.6" cy="12.4" r="1.1"/>'],
+  gem: ['#7fd8f0', '<path d="M7.5 4.5h9l3.8 4.8L12 19.8 3.7 9.3Z"/>'],
+  flame: ['#ff9d6e', '<path d="M12 21a6 6 0 0 1-6-6c0-3.6 3-5.6 3.7-9.3 2.4 1.4 3.8 3.6 3.8 5.6.9-.8 1.4-2 1.4-3.2 1.9 1.7 3.1 4.2 3.1 6.9a6 6 0 0 1-6 6Z"/>'],
 };
-const AVATAR_COLOURS = {
-  purple: '#b49aff', blue: '#8cbbff', teal: '#6fd3cb', green: '#93d6a0',
-  amber: '#f2c66d', coral: '#f39a7b', rose: '#ef9fbe', slate: '#aab0c4',
-};
+const PICTURE_NAMES = { google: 'Your Google photo', gamepad: 'Gamepad', dice: 'Dice', trophy: 'Trophy', rocket: 'Rocket', star: 'Star',
+  moon: 'Moon', planet: 'Planet', crown: 'Crown', heart: 'Heart', bolt: 'Lightning', ghost: 'Ghost', cat: 'Cat', gem: 'Gem', flame: 'Flame' };
 const ADJECTIVES = ['Moonlit', 'Starry', 'Cosmic', 'Sleepy', 'Lucky', 'Brave', 'Quiet', 'Gentle', 'Swift', 'Clever',
   'Misty', 'Golden', 'Silver', 'Velvet', 'Dreamy', 'Cheerful', 'Bouncy', 'Sunny', 'Mellow', 'Daring'];
 const NOUNS = ['Otter', 'Fox', 'Owl', 'Comet', 'Nebula', 'Panda', 'Badger', 'Lynx', 'Falcon', 'Rabbit',
@@ -330,8 +339,13 @@ function randomUsername() {
   return pick(ADJECTIVES) + pick(NOUNS) + (10 + Math.floor(Math.random() * 90));
 }
 
+// Start with the Google photo if there is one, otherwise a random preset.
+function defaultPicture() {
+  return user?.photoURL ? 'google' : pick(Object.keys(PICTURES));
+}
+
 function randomProfile() {
-  return { username: randomUsername(), avatar: { icon: pick(Object.keys(AVATAR_ICONS)), colour: pick(Object.keys(AVATAR_COLOURS)) } };
+  return { username: randomUsername(), picture: defaultPicture() };
 }
 
 function usernameProblem(name) {
@@ -347,20 +361,24 @@ function usernameProblem(name) {
   return '';
 }
 
-function validProfile(data) {
-  return data && typeof data.username === 'string' && USERNAME.test(data.username) &&
-    AVATAR_ICONS[data.avatar?.icon] && AVATAR_COLOURS[data.avatar?.colour];
+function validPicture(picture) {
+  return picture === 'google' || Object.hasOwn(PICTURES, picture);
 }
 
-let profile = null; // The signed-in player's { username, avatar }.
+function validProfile(data) {
+  return data && typeof data.username === 'string' && USERNAME.test(data.username) && validPicture(data.picture);
+}
+
+let profile = null; // The signed-in player's { username, picture }.
 
 async function loadProfile(uid) {
   const { api, db } = await getFirestore();
   const ref = api.doc(db, 'users', uid);
   const snapshot = await api.getDoc(ref);
   const data = snapshot.exists() ? snapshot.data() : null;
-  if (validProfile(data)) return { username: data.username, avatar: { icon: data.avatar.icon, colour: data.avatar.colour } };
-  const fresh = randomProfile();
+  if (validProfile(data)) return { username: data.username, picture: data.picture };
+  // New player, or a profile from before preset pictures (keep their username).
+  const fresh = { ...randomProfile(), ...(USERNAME.test(data?.username ?? '') && { username: data.username }) };
   await api.setDoc(ref, { ...fresh, updatedAt: api.serverTimestamp() });
   return fresh;
 }
@@ -372,11 +390,25 @@ async function saveProfile(next) {
   rememberHint();
 }
 
-function avatarElement(avatar, className = 'profile-avatar') {
+function avatarElement(picture, className = 'profile-avatar', photoURL = user?.photoURL) {
   const element = document.createElement('span');
   element.className = className;
-  element.style.setProperty('--avatar', AVATAR_COLOURS[avatar?.colour] || AVATAR_COLOURS.slate);
-  element.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${AVATAR_ICONS[avatar?.icon] || AVATAR_ICONS.moon}</svg>`;
+  const preset = picture => {
+    const [colour, svg] = PICTURES[picture] || PICTURES.moon;
+    element.style.setProperty('--avatar', colour);
+    element.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${svg}</svg>`;
+  };
+  if (picture === 'google' && photoURL) {
+    const photo = document.createElement('img');
+    photo.src = photoURL;
+    photo.alt = '';
+    photo.referrerPolicy = 'no-referrer';
+    photo.addEventListener('error', () => preset('moon'));
+    element.classList.add('is-photo');
+    element.append(photo);
+  } else {
+    preset(picture === 'google' ? 'moon' : picture);
+  }
   return element;
 }
 
@@ -387,7 +419,7 @@ function avatarElement(avatar, className = 'profile-avatar') {
 
 const HINT_KEY = 'moonweave-account-hint';
 let shownKey;
-let editing = null; // While editing: { username, avatar } being chosen.
+let editing = null; // While editing: { username, picture } being chosen.
 
 function readHint() {
   try {
@@ -400,7 +432,7 @@ function readHint() {
 
 function rememberHint() {
   try {
-    if (user && profile) localStorage.setItem(HINT_KEY, JSON.stringify({ uid: user.uid, ...profile }));
+    if (user && profile) localStorage.setItem(HINT_KEY, JSON.stringify({ uid: user.uid, ...profile, photoURL: user.photoURL || null }));
     else if (!user) localStorage.removeItem(HINT_KEY);
   } catch {}
 }
@@ -444,17 +476,17 @@ function shownProfile() {
   if (!user) return null;
   if (profile) return profile;
   const hint = readHint();
-  return hint?.uid === user.uid ? hint : { username: '', avatar: null };
+  return hint?.uid === user.uid ? hint : { username: '', picture: null };
 }
 
 function render(shown = shownProfile()) {
-  const key = JSON.stringify(shown ? [shown.username, shown.avatar] : null);
+  const key = JSON.stringify(shown ? [shown.username, shown.picture, shown.photoURL ?? user?.photoURL] : null);
   if (key !== shownKey || toggle.hidden) {
     shownKey = key;
     const label = toggle.querySelector('.account-label');
     toggle.classList.toggle('is-signed-in', Boolean(shown));
     const avatar = toggle.querySelector('.account-avatar');
-    avatar.replaceChildren(shown ? avatarElement(shown.avatar) : personIcon.cloneNode(true));
+    avatar.replaceChildren(shown ? avatarElement(shown.picture, undefined, shown.photoURL ?? user?.photoURL) : personIcon.cloneNode(true));
     label.textContent = shown ? (shown.username || 'Account') : 'Sign in';
     toggle.setAttribute('aria-label', shown ? `Account${shown.username ? ': ' + shown.username : ''}` : 'Sign in');
     toggle.hidden = false;
@@ -488,7 +520,7 @@ function renderPanel(shown = shownProfile()) {
       <a href="privacy/">Privacy</a>
       <button type="button" data-action="delete">Delete account</button>
     </div>`;
-  panel.querySelector('.account-profile').prepend(avatarElement(shown.avatar, 'profile-avatar large'));
+  panel.querySelector('.account-profile').prepend(avatarElement(shown.picture, 'profile-avatar large', shown.photoURL ?? user?.photoURL));
   panel.querySelector('h2').textContent = shown.username || 'Loading…';
   // Let a long email wrap before the @ rather than in the middle of a word.
   const email = user?.email || '';
@@ -506,55 +538,43 @@ function renderEditor() {
       <button class="icon-choice" type="button" data-action="shuffle" aria-label="Random username" title="Random username">${DICE_ICON}</button>
     </div>
     <p class="field-help" id="account-username-help">3–20 letters, numbers or _</p>
-    <fieldset class="avatar-choices"><legend>Picture</legend><div class="icon-grid"></div></fieldset>
-    <fieldset class="avatar-choices"><legend>Colour</legend><div class="colour-row"></div></fieldset>
+    <fieldset class="avatar-choices"><legend>Picture</legend><div class="picture-grid"></div></fieldset>
     <p class="account-message" role="alert" hidden></p>
     <div class="edit-actions">
       <button class="account-button" type="button" data-action="cancel">Cancel</button>
       <button class="account-button primary" type="button" data-action="save-profile">Save</button>
     </div>`;
-  panel.querySelector('.account-profile').prepend(avatarElement(editing.avatar, 'profile-avatar large'));
+  panel.querySelector('.account-profile').prepend(avatarElement(editing.picture, 'profile-avatar large'));
   const input = panel.querySelector('#account-username');
   input.value = editing.username;
   input.addEventListener('input', () => {
     editing.username = input.value.trim();
     setMessage('');
   });
-  const icons = panel.querySelector('.icon-grid');
-  for (const icon of Object.keys(AVATAR_ICONS)) {
+  const grid = panel.querySelector('.picture-grid');
+  const choices = [...(user?.photoURL ? ['google'] : []), ...Object.keys(PICTURES)];
+  for (const picture of choices) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'icon-choice';
-    button.dataset.icon = icon;
-    button.setAttribute('aria-label', icon[0].toUpperCase() + icon.slice(1));
-    button.setAttribute('aria-pressed', String(icon === editing.avatar.icon));
-    button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${AVATAR_ICONS[icon]}</svg>`;
-    icons.append(button);
-  }
-  const colours = panel.querySelector('.colour-row');
-  for (const [colour, value] of Object.entries(AVATAR_COLOURS)) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'colour-choice';
-    button.dataset.colour = colour;
-    button.style.setProperty('--swatch', value);
-    button.setAttribute('aria-label', colour[0].toUpperCase() + colour.slice(1));
-    button.setAttribute('aria-pressed', String(colour === editing.avatar.colour));
-    colours.append(button);
+    button.className = 'picture-choice';
+    button.dataset.picture = picture;
+    button.setAttribute('aria-label', PICTURE_NAMES[picture]);
+    button.title = PICTURE_NAMES[picture];
+    button.setAttribute('aria-pressed', String(picture === editing.picture));
+    button.append(avatarElement(picture));
+    grid.append(button);
   }
 }
 
 function updateEditorPreview() {
-  panel.querySelector('.profile-avatar')?.replaceWith(avatarElement(editing.avatar, 'profile-avatar large'));
-  panel.querySelectorAll('[data-icon]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.icon === editing.avatar.icon)));
-  panel.querySelectorAll('[data-colour]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.colour === editing.avatar.colour)));
+  panel.querySelector('.account-profile .profile-avatar')?.replaceWith(avatarElement(editing.picture, 'profile-avatar large'));
+  panel.querySelectorAll('[data-picture]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.picture === editing.picture)));
 }
 
 panel.addEventListener('click', async event => {
-  const choice = event.target.closest('[data-icon], [data-colour]');
+  const choice = event.target.closest('[data-picture]');
   if (choice && editing) {
-    if (choice.dataset.icon) editing.avatar.icon = choice.dataset.icon;
-    if (choice.dataset.colour) editing.avatar.colour = choice.dataset.colour;
+    editing.picture = choice.dataset.picture;
     return updateEditorPreview();
   }
   const button = event.target.closest('button[data-action]');
@@ -562,7 +582,7 @@ panel.addEventListener('click', async event => {
   const action = button.dataset.action;
 
   if (action === 'edit' && profile) {
-    editing = { username: profile.username, avatar: { ...profile.avatar } };
+    editing = { username: profile.username, picture: profile.picture };
     renderEditor();
     return panel.querySelector('#account-username').focus();
   }
@@ -581,7 +601,7 @@ panel.addEventListener('click', async event => {
       setMessage(problem);
       return panel.querySelector('#account-username').focus();
     }
-    const next = { username: editing.username, avatar: { ...editing.avatar } };
+    const next = { username: editing.username, picture: editing.picture };
     return run(button, async () => {
       await saveProfile(next);
       editing = null;
@@ -626,7 +646,7 @@ document.addEventListener('keydown', event => {
 });
 
 const startHint = readHint();
-render(startHint && { username: startHint.username, avatar: startHint.avatar });
+render(startHint && { username: startHint.username, picture: startHint.picture, photoURL: startHint.photoURL });
 loadFirebase().catch(error => {
   console.warn('Moonweave: sign-in is unavailable, so progress is saved on this device only.', error);
   resolveReady();

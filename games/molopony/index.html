@@ -8,14 +8,15 @@
   <meta name="theme-color" content="#100e18">
   <title>Molopony · Moonweave</title>
   <link rel="icon" href="assets/branding/moon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/styles.css?v=20261203-1212">
-  <link rel="stylesheet" href="css/unity-player.css?v=20261203-1212">
-  <script src="js/content.js?v=20261203-1212" defer></script>
-  <script src="js/appearance.js?v=20261203-1212" defer></script>
-  <script src="js/app.js?v=20261203-1212" defer></script>
-  <script src="js/music.js?v=20261203-1212" defer></script>
-  <script src="js/navigation.js?v=20261203-1212" defer></script>
-  <script src="js/seasonal.js?v=20261203-1212" defer></script>
+  <link rel="stylesheet" href="css/styles.css?v=20261203-1456">
+  <link rel="stylesheet" href="css/unity-player.css?v=20261203-1456">
+  <script src="js/content.js?v=20261203-1456" defer></script>
+  <script src="js/appearance.js?v=20261203-1456" defer></script>
+  <script src="js/app.js?v=20261203-1456" defer></script>
+  <script src="js/music.js?v=20261203-1456" defer></script>
+  <script src="js/navigation.js?v=20261203-1456" defer></script>
+  <script src="js/seasonal.js?v=20261203-1456" defer></script>
+  <script src="js/account.js?v=20261203-1456" type="module"></script>
 </head>
 <body>
   <canvas class="seasonal-background" id="seasonal-background" aria-hidden="true" hidden></canvas>
@@ -24,6 +25,7 @@
     <header class="site-header">
       <a class="brand" href="./" aria-label="Moonweave home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M25 21.8A12 12 0 0 1 10.2 7a12 12 0 1 0 14.8 14.8Z"/><path class="spark" d="m23 3 1.2 3.8L28 8l-3.8 1.2L23 13l-1.2-3.8L18 8l3.8-1.2Z"/></svg><span data-site-name>Moonweave</span></a>
       <div class="header-actions">
+        <button class="appearance-toggle account-toggle" id="account-toggle" type="button" aria-label="Sign in" aria-expanded="false" aria-controls="account-panel" hidden><span class="account-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg></span><span class="account-label">Sign in</span></button>
         <button class="appearance-toggle music-toggle" id="music-toggle" type="button" aria-label="Background music" aria-pressed="false" title="Play music" hidden>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M9 17V5l11-2v12M9 9l11-2"/>
@@ -34,6 +36,7 @@
         <button class="appearance-toggle" id="appearance-toggle" aria-label="Appearance" aria-expanded="false" aria-controls="appearance-panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" stroke="none"/></svg><span>Appearance</span></button>
       </div>
       <p class="sr-only" id="music-status" role="status"></p>
+      <section class="appearance-panel account-panel" id="account-panel" aria-label="Account" hidden></section>
       <section class="appearance-panel" id="appearance-panel" aria-label="Appearance settings" hidden>
         <h2>Make it yours</h2><p>A different mood, same little universe.</p>
         <fieldset><legend>Theme</legend><div class="choice-row"><button data-theme-choice="system" aria-pressed="true">System</button><button data-theme-choice="dark" aria-pressed="false">Dark</button><button data-theme-choice="light" aria-pressed="false">Light</button></div></fieldset>
@@ -81,7 +84,7 @@
       
     </main>
     </template>
-    <footer id="home-footer"><span class="footer-brand" data-site-name>Moonweave</span><span>A little space. Endless possibilities.</span><span id="copyright"></span></footer>
+    <footer id="home-footer"><span class="footer-brand" data-site-name>Moonweave</span><span>A little space. Endless possibilities.</span><a class="footer-link" href="privacy/">Privacy</a><span id="copyright"></span></footer>
   </div>
   <dialog class="game-details" id="game-details" aria-labelledby="game-details-title">
     <div class="details-content">

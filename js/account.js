@@ -427,7 +427,15 @@ function avatarElement(picture, className = 'profile-avatar', photoURL = user?.p
   const preset = picture => {
     const [colour, svg] = PICTURES[picture] || PICTURES.moon;
     element.style.setProperty('--avatar', colour);
-    element.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${svg}</svg>`;
+    const image = document.createElement('img');
+    image.alt = '';
+    image.src = new URL(`../assets/avatars/${Object.hasOwn(PICTURES, picture) ? picture : 'moon'}.webp`, import.meta.url).href;
+    image.addEventListener('error', () => {
+      element.classList.remove('is-photo');
+      element.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${svg}</svg>`;
+    }, { once: true });
+    element.classList.add('is-photo');
+    element.replaceChildren(image);
   };
   if (picture === 'google' && photoURL) {
     const photo = document.createElement('img');

@@ -119,7 +119,7 @@ html[data-view="game"] :is(#home-page, #home-footer, #music-toggle, .skip-link) 
 .account-links button[data-action="delete"]:hover{color:#e5484d}
 .footer-link{color:var(--muted);text-decoration:underline;text-underline-offset:3px}.footer-link:hover{color:var(--text)}
 
-/* Profile pictures: an icon on a coloured circle, chosen by the player. */
+/* Profile pictures: the Google photo, or a preset icon on its own colour. */
 .profile-avatar{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:var(--avatar);color:#17141f}
 .profile-avatar svg{width:62%;height:62%;fill:currentColor}
 .profile-avatar.large{width:52px;height:52px;flex:0 0 52px}
@@ -138,14 +138,10 @@ html[data-view="game"] :is(#home-page, #home-footer, #music-toggle, .skip-link) 
 .account-panel .field-help{margin:6px 0 18px;font-size:12px}
 .avatar-choices{border:0;padding:0;margin:0 0 18px}
 .avatar-choices legend{margin-bottom:10px;font-size:14px;font-weight:600}
-.icon-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .icon-choice{display:grid;place-items:center;height:44px;min-width:44px;border:1px solid var(--border);border-radius:10px;background:var(--surface-raised);color:var(--text)}
 .icon-choice svg{width:22px;height:22px;fill:currentColor}
 .icon-choice:hover{border-color:var(--accent)}
 .icon-choice[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
-.colour-row{display:flex;flex-wrap:wrap;gap:8px}
-.colour-choice{width:32px;height:32px;padding:0;border:4px solid var(--surface);border-radius:50%;background:var(--swatch);outline:1px solid var(--border)}
-.colour-choice[aria-pressed="true"]{outline:2px solid var(--accent)}
 .edit-actions{display:flex;gap:8px}
 .edit-actions .account-button{flex:1}
 .account-panel{max-height:calc(100svh - 110px);overflow-y:auto;overscroll-behavior:contain}
@@ -153,3 +149,11 @@ html[data-view="game"] :is(#home-page, #home-footer, #music-toggle, .skip-link) 
 .account-toggle .profile-avatar{display:grid}
 .account-toggle .account-avatar .profile-avatar svg{width:62%;height:62%}
 .icon-choice[data-action="shuffle"] svg{fill:none}
+.profile-avatar .cut{fill:var(--avatar)}
+.profile-avatar.is-photo{background:var(--surface-raised);overflow:hidden}
+.profile-avatar.is-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.picture-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.picture-choice{aspect-ratio:1;padding:3px;border:2px solid transparent;border-radius:50%;background:none}
+.picture-choice .profile-avatar svg{width:60%;height:60%}
+.picture-choice:hover{border-color:var(--border)}
+.picture-choice[aria-pressed="true"]{border-color:var(--accent)}

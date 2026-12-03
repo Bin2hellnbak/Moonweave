@@ -505,6 +505,8 @@ const ERROR_MESSAGES = {
   'auth/too-many-requests': 'Too many attempts. Wait a few minutes and try again.',
   'auth/user-disabled': 'This account has been disabled.',
   'auth/operation-not-allowed': 'Email sign-in isn’t switched on yet.',
+  // Their Google account's email (not a Gmail address) already has an email and password account here.
+  'auth/account-exists-with-different-credential': 'You already have an account with this email. Sign in with your email and password below.',
 };
 
 async function run(button, action, failure) {

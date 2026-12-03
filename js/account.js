@@ -231,6 +231,7 @@ async function loadFirebase() {
     if (!next && previous) forgetLocal(previous.uid); // Signed out: remove that account's copies here.
     first = false;
     resolveReady();
+    rememberHint(next);
     render();
     if (changed) {
       switching.then(() => {
@@ -310,27 +311,58 @@ function initials(name) {
   return (name || '?').trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase();
 }
 
-function render() {
+// The button is drawn straight away from what this device remembers (signed in or not, and the
+// name and picture to show), then corrected if needed once Firebase confirms who's signed in.
+const HINT_KEY = 'moonweave-account-hint';
+let shownKey;
+
+function readHint() {
+  try {
+    const hint = JSON.parse(localStorage.getItem(HINT_KEY));
+    return hint && typeof hint === 'object' ? hint : null;
+  } catch {
+    return null;
+  }
+}
+
+function rememberHint(signedIn) {
+  try {
+    if (signedIn) {
+      localStorage.setItem(HINT_KEY, JSON.stringify({
+        displayName: signedIn.displayName, email: signedIn.email, photoURL: signedIn.photoURL,
+      }));
+    } else {
+      localStorage.removeItem(HINT_KEY);
+    }
+  } catch {}
+}
+
+function render(shown = user) {
+  // Nothing visible changed: leave the button alone so the picture doesn't flicker.
+  const key = JSON.stringify(shown ? [shown.displayName, shown.email, shown.photoURL] : null);
+  if (key === shownKey && !toggle.hidden) return;
+  shownKey = key;
+
   const avatar = toggle.querySelector('.account-avatar');
   const label = toggle.querySelector('.account-label');
-  toggle.classList.toggle('is-signed-in', Boolean(user));
+  toggle.classList.toggle('is-signed-in', Boolean(shown));
   avatar.replaceChildren();
-  if (user?.photoURL) {
+  if (shown?.photoURL) {
     const photo = document.createElement('img');
-    photo.src = user.photoURL;
+    photo.src = shown.photoURL;
     photo.alt = '';
     photo.referrerPolicy = 'no-referrer';
-    photo.addEventListener('error', () => { avatar.textContent = initials(user?.displayName); });
+    photo.addEventListener('error', () => { avatar.textContent = initials(shown?.displayName); });
     avatar.append(photo);
-  } else if (user) {
-    avatar.textContent = initials(user.displayName);
+  } else if (shown) {
+    avatar.textContent = initials(shown.displayName);
   } else {
     avatar.append(personIcon.cloneNode(true));
   }
-  label.textContent = user ? 'Account' : 'Sign in';
-  toggle.setAttribute('aria-label', user ? `Account: ${user.displayName || user.email}` : 'Sign in');
+  label.textContent = shown ? 'Account' : 'Sign in';
+  toggle.setAttribute('aria-label', shown ? `Account: ${shown.displayName || shown.email}` : 'Sign in');
 
-  if (user) {
+  if (shown) {
     panel.innerHTML = `
       <h2></h2>
       <p class="account-email"></p>
@@ -341,9 +373,9 @@ function render() {
         <a href="privacy/">Privacy</a>
         <button type="button" data-action="delete">Delete account</button>
       </div>`;
-    panel.querySelector('h2').textContent = user.displayName || 'Signed in';
+    panel.querySelector('h2').textContent = shown.displayName || 'Signed in';
     // Let a long email wrap before the @ rather than in the middle of a word.
-    const email = user.email || '';
+    const email = shown.email || '';
     const at = email.indexOf('@');
     panel.querySelector('.account-email').replaceChildren(
       ...(at > 0 ? [email.slice(0, at), document.createElement('wbr'), email.slice(at)] : [email]));
@@ -361,10 +393,15 @@ function render() {
   toggle.hidden = false;
 }
 
-panel.addEventListener('click', event => {
+panel.addEventListener('click', async event => {
   const button = event.target.closest('button[data-action]');
   if (!button) return;
-  if (!firebase) return setMessage('Sign-in couldn’t load. Check your connection and reload the page.');
+  if (!firebase) {
+    button.disabled = true;
+    await ready;
+    button.disabled = false;
+    if (!firebase) return setMessage('Sign-in couldn’t load. Check your connection and reload the page.');
+  }
   const action = button.dataset.action;
   if (action === 'sign-in') {
     void run(button, signIn, 'Sign-in didn’t work. Please try again.');
@@ -387,10 +424,9 @@ document.addEventListener('keydown', event => {
   }
 });
 
-// Show the button once we know whether someone is signed in (or after a moment regardless).
-setTimeout(() => { if (toggle.hidden) render(); }, 1500);
+render(readHint());
 loadFirebase().catch(error => {
   console.warn('Moonweave: sign-in is unavailable, so progress is saved on this device only.', error);
   resolveReady();
-  render();
+  render(null);
 });

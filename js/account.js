@@ -570,7 +570,6 @@ function renderPanel(shown = shownProfile()) {
       <p>Please confirm your email address. We sent you a link — check your spam folder if it’s not there.</p>
       <button type="button" data-action="resend">Send it again</button>
     </div>
-    <p class="account-note">Your game progress is saved to your account, so you can pick it up on any device. Only you can see your email.</p>
     <p class="account-message" role="alert" hidden></p>
     <button class="account-button" type="button" data-action="sign-out">Sign out</button>
     <div class="account-links">
@@ -588,7 +587,7 @@ function renderPanel(shown = shownProfile()) {
 }
 
 const EMAIL_FORMS = {
-  'sign-in': { title: 'Save your progress', button: 'Sign in', password: 'current-password' },
+  'sign-in': { title: 'Login', button: 'Sign in', password: 'current-password' },
   create: { title: 'Create an account', button: 'Create account', password: 'new-password' },
   reset: { title: 'Reset your password', button: 'Send reset link' },
 };
@@ -597,9 +596,7 @@ function renderSignedOut() {
   const form = EMAIL_FORMS[emailMode];
   panel.innerHTML = `
     <h2>${form.title}</h2>
-    <p>${emailMode === 'reset'
-      ? 'Enter your account’s email and we’ll send you a link to choose a new password.'
-      : 'Keep your game progress in your account and pick it up on any device. It’s optional — you can always play without an account.'}</p>
+    ${emailMode === 'reset' ? '<p>Enter your account’s email and we’ll send you a link to choose a new password.</p>' : ''}
     <p class="account-message" role="alert" hidden></p>
     ${emailMode === 'reset' ? '' : `
     <button class="account-button google" type="button" data-action="sign-in">${GOOGLE_ICON}Continue with Google</button>

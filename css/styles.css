@@ -127,8 +127,6 @@ html[data-view="game"] :is(#home-page, #home-footer, #music-toggle, .skip-link) 
 .account-profile h2{margin:0}
 .account-who{min-width:0}
 .account-panel .account-who .account-email{margin:2px 0 0}
-.account-panel .account-note{margin:16px 0}
-.account-panel .account-button+.account-note{margin-top:16px}
 .account-button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .account-button.primary:hover{background:var(--accent-strong)}
 .field-label{display:block;margin:0 0 8px;font-size:14px;font-weight:600}
@@ -173,3 +171,7 @@ html[data-view="game"] :is(#home-page, #home-footer, #music-toggle, .skip-link) 
 .account-notice{margin:16px 0 0;padding:12px 14px;border:1px solid var(--accent);border-radius:10px;background:var(--accent-soft)}
 .account-panel .account-notice p{margin:0 0 6px;color:var(--text);font-size:13px}
 .account-notice button{padding:0;border:0;background:none;color:var(--accent);font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+/* Space between the account menu buttons now that the note between them is gone. */
+.account-panel [data-action="sign-out"]{margin-top:10px}
+.account-panel .account-notice+.account-message:not([hidden]){margin-top:14px}
+.account-panel h2+.account-message[hidden]+.account-button.google{margin-top:18px}

@@ -2,21 +2,37 @@ rules_version = '2';
 
 // Paste this into Firebase console → Firestore Database → Rules, then press Publish.
 //
-// Each signed-in player can read, write and delete only their own game saves:
-//   users/<their user id>/saves/<game id>   { data: string, updatedAt: server time }
-// Nobody can read anyone else's saves, and nothing else in the database can be used.
+// Each signed-in player can read, write and delete only their own data:
+//   users/<their user id>                 { username, avatar: { icon, colour }, updatedAt }
+//   users/<their user id>/saves/<game id> { data: string, updatedAt }
+// Nobody can read anyone else's data, and nothing else in the database can be used.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{uid}/saves/{game} {
+    match /users/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
 
       allow create, update: if request.auth != null
         && request.auth.uid == uid
-        && game.matches('^[a-z0-9-]{1,40}$')
-        && request.resource.data.keys().hasOnly(['data', 'updatedAt'])
-        && request.resource.data.data is string
-        && request.resource.data.data.size() <= 900000
+        && request.resource.data.keys().hasOnly(['username', 'avatar', 'updatedAt'])
+        && request.resource.data.username is string
+        && request.resource.data.username.matches('^[A-Za-z0-9_]{3,20}$')
+        && request.resource.data.avatar is map
+        && request.resource.data.avatar.keys().hasOnly(['icon', 'colour'])
+        && request.resource.data.avatar.icon in ['moon', 'star', 'planet', 'heart', 'bolt', 'flame', 'cat', 'ghost', 'gem', 'crown']
+        && request.resource.data.avatar.colour in ['purple', 'blue', 'teal', 'green', 'amber', 'coral', 'rose', 'slate']
         && request.resource.data.updatedAt == request.time;
+
+      match /saves/{game} {
+        allow read, delete: if request.auth != null && request.auth.uid == uid;
+
+        allow create, update: if request.auth != null
+          && request.auth.uid == uid
+          && game.matches('^[a-z0-9-]{1,40}$')
+          && request.resource.data.keys().hasOnly(['data', 'updatedAt'])
+          && request.resource.data.data is string
+          && request.resource.data.data.size() <= 900000
+          && request.resource.data.updatedAt == request.time;
+      }
     }
   }
 }

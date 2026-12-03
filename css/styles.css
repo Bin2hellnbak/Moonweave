@@ -157,3 +157,19 @@ html[data-view="game"] :is(#home-page, #home-footer, #music-toggle, .skip-link) 
 .picture-choice .profile-avatar svg{width:60%;height:60%}
 .picture-choice:hover{border-color:var(--border)}
 .picture-choice[aria-pressed="true"]{border-color:var(--accent)}
+/* Email sign-in forms. */
+.account-divider{display:flex;align-items:center;gap:12px;margin:18px 0 14px;color:var(--muted);font-size:12px}
+.account-divider:before,.account-divider:after{content:"";flex:1;height:1px;background:var(--border)}
+.email-form{display:flex;flex-direction:column}
+.email-form input{height:44px;margin:0 0 14px;padding:0 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-raised);color:var(--text);font:inherit;font-size:16px}
+.email-form input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.email-form .field-help{margin:-8px 0 14px;font-size:12px;color:var(--muted)}
+.email-form .account-button[type="submit"]{margin-top:2px}
+.email-form .account-message{margin:0 0 14px}
+.account-panel .email-links{margin-top:14px}
+.account-panel .email-links+.account-links{margin-top:10px}
+.account-button.danger{background:#e5484d;border-color:#e5484d;color:#fff}
+.account-button.danger:hover{background:#d13d42}
+.account-notice{margin:16px 0 0;padding:12px 14px;border:1px solid var(--accent);border-radius:10px;background:var(--accent-soft)}
+.account-panel .account-notice p{margin:0 0 6px;color:var(--text);font-size:13px}
+.account-notice button{padding:0;border:0;background:none;color:var(--accent);font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px}

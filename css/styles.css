@@ -105,7 +105,7 @@ html[data-view="game"] :is(#home-page, #home-footer, #music-toggle, .skip-link) 
 .account-toggle .account-avatar img{width:100%;height:100%;object-fit:cover;display:block}
 .account-toggle.is-signed-in .account-avatar{width:22px;height:22px;margin:-2px 0;background:var(--accent);color:var(--accent-ink);font-size:10px}
 .account-panel h2{overflow-wrap:anywhere}
-.account-panel .account-email{margin:-18px 0 16px;font-size:13px;overflow-wrap:anywhere}
+.account-panel .account-email{margin:2px 0 16px;font-size:13px;line-height:1.4;overflow-wrap:break-word}
 .account-panel .account-message{margin:0 0 16px;padding:10px 12px;border-radius:8px;background:var(--accent-soft);color:var(--text);font-size:13px}
 .account-button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:44px;padding:10px 16px;border:1px solid var(--border);border-radius:10px;background:var(--surface-raised);color:var(--text);font-size:14px;font-weight:600}
 .account-button:hover{border-color:var(--accent)}

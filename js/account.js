@@ -342,7 +342,11 @@ function render() {
         <button type="button" data-action="delete">Delete account</button>
       </div>`;
     panel.querySelector('h2').textContent = user.displayName || 'Signed in';
-    panel.querySelector('.account-email').textContent = user.email || '';
+    // Let a long email wrap before the @ rather than in the middle of a word.
+    const email = user.email || '';
+    const at = email.indexOf('@');
+    panel.querySelector('.account-email').replaceChildren(
+      ...(at > 0 ? [email.slice(0, at), document.createElement('wbr'), email.slice(at)] : [email]));
   } else {
     panel.innerHTML = `
       <h2>Save your progress</h2>

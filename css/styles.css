@@ -103,7 +103,7 @@ html[data-view="game"] :is(#home-page, #home-footer, #music-toggle, .skip-link) 
 .account-toggle .account-avatar{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;overflow:hidden;font-size:9px;font-weight:700;line-height:1;letter-spacing:0}
 .account-toggle .account-avatar svg{width:18px;height:18px}
 .account-toggle .account-avatar img{width:100%;height:100%;object-fit:cover;display:block}
-.account-toggle.is-signed-in .account-avatar{width:22px;height:22px;margin:-2px 0;background:var(--accent);color:var(--accent-ink);font-size:10px}
+.account-toggle.is-signed-in .account-avatar{width:24px;height:24px;margin:-3px 0;overflow:visible}
 .account-panel h2{overflow-wrap:anywhere}
 .account-panel .account-email{margin:2px 0 16px;font-size:13px;line-height:1.4;overflow-wrap:break-word}
 .account-panel .account-message{margin:0 0 16px;padding:10px 12px;border-radius:8px;background:var(--accent-soft);color:var(--text);font-size:13px}
@@ -118,3 +118,38 @@ html[data-view="game"] :is(#home-page, #home-footer, #music-toggle, .skip-link) 
 .account-links a:hover,.account-links button:hover{color:var(--text)}
 .account-links button[data-action="delete"]:hover{color:#e5484d}
 .footer-link{color:var(--muted);text-decoration:underline;text-underline-offset:3px}.footer-link:hover{color:var(--text)}
+
+/* Profile pictures: an icon on a coloured circle, chosen by the player. */
+.profile-avatar{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:var(--avatar);color:#17141f}
+.profile-avatar svg{width:62%;height:62%;fill:currentColor}
+.profile-avatar.large{width:52px;height:52px;flex:0 0 52px}
+.account-profile{display:flex;align-items:center;gap:14px;margin:0 0 18px}
+.account-profile h2{margin:0}
+.account-who{min-width:0}
+.account-panel .account-who .account-email{margin:2px 0 0}
+.account-panel .account-note{margin:16px 0}
+.account-panel .account-button+.account-note{margin-top:16px}
+.account-button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.account-button.primary:hover{background:var(--accent-strong)}
+.field-label{display:block;margin:0 0 8px;font-size:14px;font-weight:600}
+.username-row{display:flex;gap:8px}
+.username-row input{flex:1;min-width:0;height:44px;padding:0 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-raised);color:var(--text);font:inherit;font-size:16px}
+.username-row input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.account-panel .field-help{margin:6px 0 18px;font-size:12px}
+.avatar-choices{border:0;padding:0;margin:0 0 18px}
+.avatar-choices legend{margin-bottom:10px;font-size:14px;font-weight:600}
+.icon-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.icon-choice{display:grid;place-items:center;height:44px;min-width:44px;border:1px solid var(--border);border-radius:10px;background:var(--surface-raised);color:var(--text)}
+.icon-choice svg{width:22px;height:22px;fill:currentColor}
+.icon-choice:hover{border-color:var(--accent)}
+.icon-choice[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.colour-row{display:flex;flex-wrap:wrap;gap:8px}
+.colour-choice{width:32px;height:32px;padding:0;border:4px solid var(--surface);border-radius:50%;background:var(--swatch);outline:1px solid var(--border)}
+.colour-choice[aria-pressed="true"]{outline:2px solid var(--accent)}
+.edit-actions{display:flex;gap:8px}
+.edit-actions .account-button{flex:1}
+.account-panel{max-height:calc(100svh - 110px);overflow-y:auto;overscroll-behavior:contain}
+/* Keep the picture visible on phones, where the button's text is hidden. */
+.account-toggle .profile-avatar{display:grid}
+.account-toggle .account-avatar .profile-avatar svg{width:62%;height:62%}
+.icon-choice[data-action="shuffle"] svg{fill:none}

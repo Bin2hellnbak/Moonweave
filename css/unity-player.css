@@ -142,3 +142,47 @@ progress { width: min(15rem, 75%); height: .65rem; accent-color: var(--accent); 
   .progress-notice { flex-wrap: wrap; }
   .progress-notice-button { flex-basis: 100%; }
 }
+
+/* Fill the browser window where real fullscreen isn't available (iPhone Safari). */
+:root.player-expanded, :root.player-expanded body { overflow: hidden; overscroll-behavior: none; }
+.player.is-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  border: 0;
+  border-radius: 0;
+  background: #000;
+  box-shadow: none;
+}
+.player.is-expanded .game { flex: 1; max-height: none; min-height: 0; aspect-ratio: auto; }
+.player.is-expanded .player-bar {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + .5rem);
+  right: calc(env(safe-area-inset-right) + .5rem);
+  z-index: 4;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+}
+.player.is-expanded .player-bar h1 { display: none; }
+.player.is-expanded #fullscreen {
+  width: 38px; min-height: 38px; flex-basis: 38px;
+  border-color: #ffffff30;
+  background: #000000a0;
+  color: #fff;
+  opacity: .8;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.player.is-expanded #fullscreen:hover { opacity: 1; }
+/* Unity's on-screen keyboard editor must stay above the filled player. */
+:root.player-expanded .unity-mobile-input { z-index: 60; }
+/* Older iPadOS uses the prefixed fullscreen. */
+.player:-webkit-full-screen { display: flex; flex-direction: column; width: 100%; height: 100%; border: 0; border-radius: 0; }
+.player:-webkit-full-screen .game { flex: 1; max-height: none; min-height: 0; aspect-ratio: auto; }
+.player:-webkit-full-screen .player-bar { display: none; }

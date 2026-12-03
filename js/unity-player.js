@@ -132,14 +132,58 @@ export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: 
   viewport?.addEventListener('scroll', dockKeyboardInput, { signal: abort.signal });
   document.addEventListener('fullscreenchange', dockKeyboardInput, { signal: abort.signal });
 
-  fullscreen.hidden = !document.fullscreenEnabled || typeof player.requestFullscreen !== 'function';
+  // Real fullscreen where the browser allows it. iPhone Safari doesn't let pages make an
+  // element fullscreen, so there (and if a request fails) the player instead fills the
+  // whole browser window, and the button stays on screen to exit.
+  const canFullscreen = document.fullscreenEnabled && typeof player.requestFullscreen === 'function';
+  const canWebkitFullscreen = !canFullscreen && document.webkitFullscreenEnabled &&
+    typeof player.webkitRequestFullscreen === 'function'; // older iPadOS
+  const viewportMeta = document.querySelector('meta[name="viewport"]');
+  const normalViewport = viewportMeta?.content;
+  const enterIcon = 'M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5';
+  const exitIcon = 'M4 9h5V4m6 0v5h5M4 15h5v5m11-5h-5v5';
+  let expanded = false;
+
+  function setFullscreenButton(exit) {
+    const label = exit ? 'Exit fullscreen' : 'Enter fullscreen';
+    fullscreen.setAttribute('aria-label', label);
+    fullscreen.title = label;
+    fullscreen.querySelector('path').setAttribute('d', exit ? exitIcon : enterIcon);
+  }
+
+  function setExpanded(on) {
+    if (expanded === on) return;
+    expanded = on;
+    player.classList.toggle('is-expanded', on);
+    document.documentElement.classList.toggle('player-expanded', on);
+    // Let the game reach under the notch and home bar while it fills the screen.
+    if (viewportMeta) viewportMeta.content = on ? normalViewport + ', viewport-fit=cover' : normalViewport;
+    if (on) window.scrollTo(0, 0);
+    setFullscreenButton(on);
+    window.dispatchEvent(new Event('resize'));
+    requestAnimationFrame(dockKeyboardInput);
+  }
+
+  fullscreen.hidden = false;
   fullscreen.addEventListener('click', async () => {
+    if (expanded) return setExpanded(false);
     try {
-      await player.requestFullscreen({ navigationUI: 'hide' });
+      if (canFullscreen) return await player.requestFullscreen({ navigationUI: 'hide' });
+      if (canWebkitFullscreen) {
+        // This older version gives no result, so check that fullscreen really started.
+        player.webkitRequestFullscreen();
+        await new Promise(resolve => setTimeout(resolve, 400));
+        if (document.webkitFullscreenElement) return;
+      }
     } catch {
-      showBanner('Fullscreen is unavailable in this browser window.', 'warning');
+      // Fall back to filling the window below.
     }
+    setExpanded(true);
   });
+  document.addEventListener('keydown', event => {
+    if (expanded && event.key === 'Escape') setExpanded(false);
+  }, { signal: abort.signal });
+  abort.signal.addEventListener('abort', () => setExpanded(false));
   retry.addEventListener('click', () => location.reload());
 
   // A friendly note under the progress bar explaining why loading can take a while.

@@ -12,7 +12,10 @@
   let audioContext;
   let musicGain;
   let trackIndex = Math.floor(Math.random() * tracks.length);
+  // Music is off unless the visitor turned it on before. Only the visitor changes this:
+  // the music button, or pausing from the phone's lock screen or Control Center.
   let enabled = readPreference() ?? false;
+  let pausingForPage = false;
 
   function isHome() {
     return document.documentElement.dataset.view !== 'game';
@@ -86,14 +89,33 @@
     updateButton();
   }
 
-  button.addEventListener('click', () => {
-    enabled = audio.paused || audio.ended;
-    savePreference(enabled);
-    if (enabled) {
+  // A pause the site makes (leaving the home page, closing the tab), not the visitor.
+  function pauseForPage() {
+    if (audio.paused) return;
+    pausingForPage = true;
+    audio.pause();
+  }
+
+  function setEnabled(on) {
+    enabled = on;
+    savePreference(on);
+    if (on) {
       void playMusic();
       void connectVisibilityFade();
-    } else audio.pause();
-  });
+    } else {
+      audio.pause();
+    }
+  }
+
+  button.addEventListener('click', () => setEnabled(audio.paused || audio.ended));
+
+  // Pause and play from the lock screen, Control Center or headphones count as the visitor's
+  // choice. Otherwise the site would still think music is on and restart it later.
+  if ('mediaSession' in navigator) {
+    for (const [action, on] of [['play', true], ['pause', false], ['stop', false]]) {
+      try { navigator.mediaSession.setActionHandler(action, () => setEnabled(on)); } catch {}
+    }
+  }
 
   function resumeOnInteraction(event) {
     if (!enabled || !isHome() || button.contains(event.target)) return;
@@ -104,7 +126,17 @@
   document.addEventListener('click', resumeOnInteraction);
   document.addEventListener('keydown', resumeOnInteraction);
   audio.addEventListener('playing', updateButton);
-  audio.addEventListener('pause', updateButton);
+  audio.addEventListener('pause', () => {
+    // Paused by something other than the site while the page was showing (for example a
+    // browser's own media controls): treat it as the visitor turning music off. A blocked
+    // autoplay can also report a pause; it never played, so it doesn't count.
+    if (pausingForPage) pausingForPage = false;
+    else if (enabled && audio.currentTime > 0 && !audio.ended && !document.hidden) {
+      enabled = false;
+      savePreference(false);
+    }
+    updateButton();
+  });
   audio.addEventListener('ended', () => {
     trackIndex = (trackIndex + 1) % tracks.length;
     audio.src = tracks[trackIndex];
@@ -119,9 +151,9 @@
     if (isHome()) {
       if (enabled && musicGain && audioContext.state !== 'running') void connectVisibilityFade();
       if (audio.paused) void playMusic();
-    } else audio.pause();
+    } else pauseForPage();
   });
-  window.addEventListener('pagehide', () => audio.pause());
+  window.addEventListener('pagehide', pauseForPage);
   window.addEventListener('pageshow', event => {
     if (event.persisted) enabled = readPreference() ?? enabled;
     fadeForVisibility();

@@ -175,3 +175,10 @@ html[data-view="game"] :is(#home-page, #home-footer, #music-toggle, .skip-link) 
 .account-panel [data-action="sign-out"]{margin-top:10px}
 .account-panel .account-notice+.account-message:not([hidden]){margin-top:14px}
 .account-panel h2+.account-message[hidden]+.account-button.google{margin-top:18px}
+/* Game details footer: Play and Close side by side, the same size and evenly spaced. */
+.details-footer{gap:10px;align-items:center}
+.details-play-slot{display:contents}
+.details-footer .play-button,.details-footer .details-button{display:inline-flex;align-items:center;justify-content:center;min-width:132px;min-height:42px;padding:0 20px;border-radius:10px;font-size:15px;line-height:1}
+.details-footer .play-button{border:1px solid var(--accent)}
+.details-footer .play-button:hover{background:var(--accent-strong);border-color:var(--accent-strong)}
+@media(max-width:650px){.details-footer .play-button,.details-footer .details-button{flex:1;min-width:0}}

@@ -89,6 +89,12 @@ config.games.forEach(game => {
       image.setAttribute('aria-hidden', String(index !== 0));
     });
     detailsMedia.replaceChildren(preview);
+    // Play straight from the details: the same link as the card's Play button. Close the
+    // details first so the game (or the new tab) isn't hidden behind them.
+    const play = link.cloneNode(true);
+    play.classList.add('details-play');
+    play.addEventListener('click', () => detailsDialog.close());
+    detailsDialog.querySelector('.details-play-slot').replaceChildren(play);
     const tagList = body.querySelector('.game-tags');
     detailsTags.replaceChildren(...(tagList ? [tagList.cloneNode(true)] : []));
     stopDetailsSlideshow = slides.length > 1

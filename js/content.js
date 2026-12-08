@@ -26,9 +26,9 @@ window.MOONWEAVE = {
       url: 'games/molopony/',
       webBuild: {
         folder: 'build/20261208/',
-        dataParts: 44,
+        dataParts: 55,
         wasmParts: 13,
-        downloadBytes: 50544222,
+        downloadBytes: 59822400,
         framework: 'framework-audio.js?v=20261208',
         viewportRecoveryFlag: 'claudeopolyViewportRecovery',
         accountSaves: true // The single-player match saves to Moonweave accounts (MoloponyMatchSync.cs)

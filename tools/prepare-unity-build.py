@@ -79,10 +79,14 @@ def read_unity_file(path):
     if path.suffix == '.br':
         try:
             import brotli
+            return brotli.decompress(data)
         except ImportError:
-            fail(f'{path.name} uses Brotli compression. In Unity, set Player Settings > Publishing Settings > '
-                 'Compression Format to Gzip (or Disabled) and build again, or install the brotli package (pip install brotli).')
-        return brotli.decompress(data)
+            # Node (needed for build-pages.mjs anyway) can unpack Brotli itself.
+            script = "process.stdout.write(require('zlib').brotliDecompressSync(require('fs').readFileSync(0)))"
+            result = subprocess.run(['node', '-e', script], input=data, capture_output=True)
+            if result.returncode != 0:
+                fail(f"couldn't unpack {path.name}: {result.stderr.decode(errors='replace')[:300]}")
+            return result.stdout
     if data[:2] == b'\x1f\x8b':
         return gzip.decompress(data)
     return data
@@ -120,7 +124,8 @@ def write_parts(data, folder, name):
 
 def update_content(game_url, values):
     path = ROOT / 'js' / 'content.js'
-    text = path.read_text(encoding='utf-8')
+    with open(path, encoding='utf-8', newline='') as file:  # keep the file's own line endings
+        text = file.read()
     start = text.find(f"url: '{game_url}'")
     if start < 0:
         fail(f"couldn't find the game with url '{game_url}' in js/content.js.")
@@ -134,7 +139,8 @@ def update_content(game_url, values):
         block, replaced = re.subn(rf'({key}:\s*)[^,\n]+', rf'\g<1>{literal}', block, count=1)
         if not replaced:
             fail(f"couldn't find webBuild.{key} for '{game_url}' in js/content.js.")
-    path.write_text(text[:block_start] + block + text[block_end:], encoding='utf-8')
+    with open(path, 'w', encoding='utf-8', newline='') as file:
+        file.write(text[:block_start] + block + text[block_end:])
 
 
 def main():

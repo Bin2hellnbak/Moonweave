@@ -23,6 +23,7 @@ const GAME_ID = /^[a-z0-9-]{1,40}$/;     // Must match firestore.rules.
 const MAX_SAVE_LENGTH = 900_000;         // Firestore documents are limited to about 1 MB.
 const CLOUD_SAVE_DELAY = 3000;           // Group rapid saves into one write.
 const LOCAL_PREFIX = 'moonweave-save:';  // moonweave-save:<guest|uid>:<game>
+const MERGE_PREFIX = 'merge:';            // moonweave-save:merge:<uid>:<game>, a guest save waiting to be combined
 
 const toggle = document.querySelector('#account-toggle');
 const panel = document.querySelector('#account-panel');
@@ -146,22 +147,32 @@ async function retryUnsynced(uid, game) {
   } catch {}
 }
 
-// Move saves made as a guest on this device into the account. The newer copy wins.
+// Move saves made as a guest on this device into the account, so no progress is lost.
+// If the account has no save for that game yet, the guest save simply becomes the account's.
+// If it already has one, neither is thrown away: the guest save is kept aside on this device
+// (saves.deviceSave) for the game to combine with the account's, and removed once the game
+// saves the result. A game that doesn't combine keeps the account's save.
+// Returns how many games' progress was moved.
 async function moveGuestSaves(uid) {
+  let moved = 0;
   for (const { key, game } of localKeys('guest')) {
     const guest = readLocal('guest', game);
     if (!guest || !GAME_ID.test(game)) continue;
     try {
       const cloud = await readCloud(uid, game);
-      if (!cloud || guest.updatedAt > cloud.updatedAt) {
+      if (cloud) {
+        writeLocal(MERGE_PREFIX + uid, game, guest.data, guest.updatedAt);
+      } else {
         await writeCloud(uid, game, guest.data);
         writeLocal(uid, game, guest.data, guest.updatedAt);
       }
       localStorage.removeItem(key);
+      moved++;
     } catch (error) {
       console.warn(`Moonweave: could not move ${game} progress into your account yet.`, error);
     }
   }
+  return moved;
 }
 
 // ---------- The API games use ----------
@@ -196,12 +207,24 @@ async function save(game, data) {
   if (data.length > MAX_SAVE_LENGTH) throw new RangeError('Moonweave: save data is too large.');
   await switching;
   writeLocal(owner(), game, data);
-  if (user) queueCloudSave(game, data);
+  if (user) {
+    queueCloudSave(game, data);
+    // The game has saved its combined progress, so the guest save kept aside is done with.
+    try { localStorage.removeItem(LOCAL_PREFIX + MERGE_PREFIX + user.uid + ':' + game); } catch {}
+  }
+}
+
+// The guest save from this device that's waiting to be combined with the account's, or null.
+async function deviceSave(game) {
+  checkGame(game);
+  await ready;
+  await switching;
+  return user ? readLocal(MERGE_PREFIX + user.uid, game)?.data ?? null : null;
 }
 
 window.Moonweave = {
   ...window.Moonweave,
-  saves: { load, save, flush: flushAllCloudSaves },
+  saves: { load, save, deviceSave, flush: flushAllCloudSaves },
   account: {
     // Never the Google name or photo: only the username and picture the player chose.
     get user() {
@@ -238,8 +261,16 @@ async function loadFirebase() {
       deleting = false;
       emailMode = 'sign-in';
     }
-    if (next && (first || changed)) switching = moveGuestSaves(next.uid).catch(() => {});
-    if (!next && previous) forgetLocal(previous.uid); // Signed out: remove that account's copies here.
+    if (next && (first || changed)) {
+      switching = moveGuestSaves(next.uid).then(moved => {
+        if (moved && user?.uid === next.uid) showNotice('Your progress on this device was added to your account.');
+      }).catch(() => {});
+    }
+    if (!next && previous) {
+      // Signed out: remove that account's copies here, and any guest saves waiting to be combined.
+      forgetLocal(previous.uid);
+      forgetLocal(MERGE_PREFIX + previous.uid);
+    }
     first = false;
     resolveReady();
     if (!next) rememberHint();
@@ -482,11 +513,23 @@ function rememberHint() {
 function showPanel(open) {
   panel.hidden = !open;
   toggle.setAttribute('aria-expanded', String(open));
+  if (!open && notice) {
+    notice = '';
+    setMessage('');
+  }
   if (!open && (editing || deleting)) {
     editing = null;
     deleting = false;
     renderPanel();
   }
+}
+
+// A message for the signed-in account menu that stays until the menu is closed.
+let notice = '';
+
+function showNotice(text) {
+  notice = text;
+  if (user && !editing && !deleting) setMessage(text);
 }
 
 function setMessage(text) {
@@ -579,6 +622,7 @@ function renderPanel(shown = shownProfile()) {
   panel.querySelector('.account-profile').prepend(avatarElement(shown.picture, 'profile-avatar large', shown.photoURL ?? user?.photoURL));
   panel.querySelector('h2').textContent = shown.username || 'Loading…';
   panel.querySelector('.account-notice').hidden = !needsEmailConfirmation();
+  if (notice) setMessage(notice);
   // Let a long email wrap before the @ rather than in the middle of a word.
   const email = user?.email || '';
   const at = email.indexOf('@');

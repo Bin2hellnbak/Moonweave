@@ -26,15 +26,32 @@ public class MoonweaveSave : MonoBehaviour
 
 #if UNITY_WEBGL && !UNITY_EDITOR
     [DllImport("__Internal")] static extern void MoonweaveBridgeInit();
+    [DllImport("__Internal")] static extern void MoonweaveBridgeHandlesAccountChanges();
     [DllImport("__Internal")] static extern int MoonweaveBridgeIsAvailable();
     [DllImport("__Internal")] static extern int MoonweaveBridgeIsSignedIn();
     [DllImport("__Internal")] static extern void MoonweaveBridgeLoad(string game, int requestId);
+    [DllImport("__Internal")] static extern void MoonweaveBridgeLoadDeviceSave(string game, int requestId);
     [DllImport("__Internal")] static extern void MoonweaveBridgeSave(string game, string data);
 
     static bool OnMoonweave => MoonweaveBridgeIsAvailable() == 1;
 #else
     static bool OnMoonweave => false;
 #endif
+
+    /// <summary>True when the game is running on moonweave.net, so saves go through Moonweave.</summary>
+    public static bool IsAvailable => OnMoonweave;
+
+    /// <summary>
+    /// Call if the game loads the new account's progress itself when AccountChanged fires. The website
+    /// then doesn't show its "reload the game" message.
+    /// </summary>
+    public static void HandleAccountChanges()
+    {
+        Setup();
+#if UNITY_WEBGL && !UNITY_EDITOR
+        if (OnMoonweave) MoonweaveBridgeHandlesAccountChanges();
+#endif
+    }
 
     /// <summary>True when the player is signed in to a Moonweave account.</summary>
     public static bool IsSignedIn
@@ -62,6 +79,27 @@ public class MoonweaveSave : MonoBehaviour
         int id = ++nextRequest;
         requests[id] = done;
         MoonweaveBridgeLoad(game, id);
+#endif
+    }
+
+    /// <summary>
+    /// When someone who played signed out signs in to an account that already has a save for this game,
+    /// the save from this device is kept aside instead of being thrown away. This gives it to the
+    /// callback (null if there isn't one), so the game can combine it with the account's save from Load.
+    /// Save the combined result with Save, which also clears the kept-aside copy.
+    /// </summary>
+    public static void LoadDeviceSave(string game, Action<string> done)
+    {
+        Setup();
+        if (!OnMoonweave)
+        {
+            done(null);
+            return;
+        }
+#if UNITY_WEBGL && !UNITY_EDITOR
+        int id = ++nextRequest;
+        requests[id] = done;
+        MoonweaveBridgeLoadDeviceSave(game, id);
 #endif
     }
 

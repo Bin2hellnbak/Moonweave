@@ -186,3 +186,11 @@ progress { width: min(15rem, 75%); height: .65rem; accent-color: var(--accent); 
 .player:-webkit-full-screen { display: flex; flex-direction: column; width: 100%; height: 100%; border: 0; border-radius: 0; }
 .player:-webkit-full-screen .game { flex: 1; max-height: none; min-height: 0; aspect-ratio: auto; }
 .player:-webkit-full-screen .player-bar { display: none; }
+/* The save note's buttons: Sign in and Not now side by side. */
+.progress-notice > .progress-notice-actions { display: flex; flex: 0 0 auto; align-self: center; gap: 8px; }
+.progress-notice-button.secondary { border: 1px solid var(--border); background: var(--surface-raised); color: var(--text); }
+.progress-notice-button.secondary:hover { border-color: var(--accent); background: var(--surface-raised); }
+@media (max-width: 650px) {
+  .progress-notice > .progress-notice-actions { flex-basis: 100%; }
+  .progress-notice-actions .progress-notice-button { flex: 1; }
+}

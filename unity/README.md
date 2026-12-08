@@ -55,4 +55,5 @@ public static class GameSaves
 - In the Unity Editor, saves use PlayerPrefs, so you can test without the website.
 - `MoonweaveSave.AccountChanged` fires if the player signs in or out while the game is open. The website then shows a "reload the game" message, unless the game calls `MoonweaveSave.HandleAccountChanges()` to say it loads the new account's progress itself.
 - `MoonweaveSave.IsAvailable` is true when the game is running on moonweave.net.
+- No progress is thrown away when someone who played signed out signs in to an account that already has a save for the game: the website keeps the device's save aside, and `MoonweaveSave.LoadDeviceSave` gives it to the game to combine with the account's. Saving the result clears it. A game that doesn't combine keeps the account's save.
 - Darts Together's `MoonweaveProgress.cs` is a full example: it keeps the game's existing PlayerPrefs code and syncs its progress keys with the account.

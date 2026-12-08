@@ -38,6 +38,19 @@ mergeInto(LibraryManager.library, {
     });
   },
 
+  // A guest save from this device waiting to be combined with the account's (see account.js).
+  MoonweaveBridgeLoadDeviceSave: function (gamePtr, requestId) {
+    var game = UTF8ToString(gamePtr);
+    var saves = window.Moonweave && window.Moonweave.saves;
+    var pending = saves && saves.deviceSave ? saves.deviceSave(game) : Promise.resolve(null);
+    pending.then(function (data) {
+      SendMessage('MoonweaveSave', 'OnLoaded', requestId + (data == null ? '|0|' : '|1|' + data));
+    }, function (error) {
+      console.error(error);
+      SendMessage('MoonweaveSave', 'OnLoaded', requestId + '|0|');
+    });
+  },
+
   MoonweaveBridgeSave: function (gamePtr, dataPtr) {
     var game = UTF8ToString(gamePtr);
     var data = UTF8ToString(dataPtr);

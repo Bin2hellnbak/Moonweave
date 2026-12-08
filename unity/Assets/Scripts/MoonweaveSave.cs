@@ -30,6 +30,7 @@ public class MoonweaveSave : MonoBehaviour
     [DllImport("__Internal")] static extern int MoonweaveBridgeIsAvailable();
     [DllImport("__Internal")] static extern int MoonweaveBridgeIsSignedIn();
     [DllImport("__Internal")] static extern void MoonweaveBridgeLoad(string game, int requestId);
+    [DllImport("__Internal")] static extern void MoonweaveBridgeLoadDeviceSave(string game, int requestId);
     [DllImport("__Internal")] static extern void MoonweaveBridgeSave(string game, string data);
 
     static bool OnMoonweave => MoonweaveBridgeIsAvailable() == 1;
@@ -78,6 +79,27 @@ public class MoonweaveSave : MonoBehaviour
         int id = ++nextRequest;
         requests[id] = done;
         MoonweaveBridgeLoad(game, id);
+#endif
+    }
+
+    /// <summary>
+    /// When someone who played signed out signs in to an account that already has a save for this game,
+    /// the save from this device is kept aside instead of being thrown away. This gives it to the
+    /// callback (null if there isn't one), so the game can combine it with the account's save from Load.
+    /// Save the combined result with Save, which also clears the kept-aside copy.
+    /// </summary>
+    public static void LoadDeviceSave(string game, Action<string> done)
+    {
+        Setup();
+        if (!OnMoonweave)
+        {
+            done(null);
+            return;
+        }
+#if UNITY_WEBGL && !UNITY_EDITOR
+        int id = ++nextRequest;
+        requests[id] = done;
+        MoonweaveBridgeLoadDeviceSave(game, id);
 #endif
     }
 

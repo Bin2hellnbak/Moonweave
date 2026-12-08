@@ -13,6 +13,12 @@ mergeInto(LibraryManager.library, {
     window.addEventListener('moonweave:accountchange', window.__moonweaveAccountListener);
   },
 
+  // For games that switch progress themselves when the player signs in or out: the website then
+  // doesn't show its "reload the game" message.
+  MoonweaveBridgeHandlesAccountChanges: function () {
+    window.__moonweaveGameUsesSaves = false;
+  },
+
   MoonweaveBridgeIsAvailable: function () {
     return window.Moonweave && window.Moonweave.saves ? 1 : 0;
   },

@@ -68,27 +68,32 @@ async function forgetOlderBuilds(cache, build) {
   }
 }
 
-// Games keep their saves in this browser's storage (Unity uses IndexedDB). Tell players
-// once, so they don't wipe their progress by clearing website data without knowing.
+// Tell players once how their progress is kept, so nobody loses it without knowing.
+// Games that don't use Moonweave account saves keep it in this browser only (Unity uses IndexedDB),
+// so clearing website data erases it. Games that do (webBuild.accountSaves) are safe once you're
+// signed in, so there's nothing to say then; signed out, the note suggests signing in.
 const PROGRESS_NOTICE_KEY = 'moonweave-progress-notice';
+const ACCOUNT_NOTICE_KEY = 'moonweave-account-saves-notice';
 
-function showProgressNotice(page, onAppleMobile) {
+function noticeSeen(key) {
   try {
-    if (localStorage.getItem(PROGRESS_NOTICE_KEY) === 'seen') return;
+    return localStorage.getItem(key) === 'seen';
   } catch {
-    // Storage blocked: show the notice, since saving progress may not work either.
+    return false; // Storage blocked: show the notice, since saving progress may not work either.
   }
+}
+
+function browserWarnings(onAppleMobile) {
   const desktopSafari = !onAppleMobile && /Safari/.test(navigator.userAgent) &&
     !/Chrome|Chromium|CriOS|Edg|OPR|Firefox|FxiOS/.test(navigator.userAgent);
-  let text = 'It’s kept on this device only. Clearing your browser history or website data, ' +
-    'or playing in a private window, will erase it.';
   if (onAppleMobile) {
-    text += ' On iPhone and iPad, saves can also be cleared if you don’t play for about a week. ' +
+    return ' On iPhone and iPad, saves can also be cleared if you don’t play for about a week. ' +
       'Adding Moonweave to your Home Screen helps keep them safe.';
-  } else if (desktopSafari) {
-    text += ' Safari can also clear saves if you don’t play for about a week.';
   }
+  return desktopSafari ? ' Safari can also clear saves if you don’t play for about a week.' : '';
+}
 
+function buildNotice(heading, text, buttons) {
   const notice = document.createElement('aside');
   notice.className = 'progress-notice';
   notice.setAttribute('aria-labelledby', 'progress-notice-title');
@@ -96,14 +101,67 @@ function showProgressNotice(page, onAppleMobile) {
     '<path d="M5 4.5h11.5L19.5 7.5V19a.5.5 0 0 1-.5.5H5a.5.5 0 0 1-.5-.5V5a.5.5 0 0 1 .5-.5Z"/>' +
     '<path d="M8 4.5v4.5h7V4.5M8 19.5v-5.5h8v5.5"/></svg>' +
     '<div><h2 id="progress-notice-title"></h2><p></p></div>' +
-    '<button type="button" class="progress-notice-button">Got it</button>';
-  notice.querySelector('h2').textContent = 'Your progress is saved in this browser';
+    '<div class="progress-notice-actions"></div>';
+  notice.querySelector('h2').textContent = heading;
   notice.querySelector('p').textContent = text;
-  notice.querySelector('button').addEventListener('click', () => {
-    try { localStorage.setItem(PROGRESS_NOTICE_KEY, 'seen'); } catch {}
+  for (const { label, secondary, action } of buttons) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'progress-notice-button' + (secondary ? ' secondary' : '');
+    button.textContent = label;
+    button.addEventListener('click', action);
+    notice.querySelector('.progress-notice-actions').append(button);
+  }
+  return notice;
+}
+
+function showProgressNotice(page, onAppleMobile, accountSaves, signal) {
+  const player = page.querySelector('#player');
+  const dismiss = (key, notice) => {
+    try { localStorage.setItem(key, 'seen'); } catch {}
     notice.remove();
+  };
+
+  if (!accountSaves) {
+    if (noticeSeen(PROGRESS_NOTICE_KEY)) return;
+    const notice = buildNotice('Your progress is saved in this browser',
+      'It’s kept on this device only. Clearing your browser history or website data, ' +
+      'or playing in a private window, will erase it.' + browserWarnings(onAppleMobile),
+      [{ label: 'Got it', action: () => dismiss(PROGRESS_NOTICE_KEY, notice) }]);
+    player.after(notice);
+    return;
+  }
+
+  let notice;
+  const update = () => {
+    const signedIn = Boolean(window.Moonweave?.account?.user);
+    if (signedIn || noticeSeen(ACCOUNT_NOTICE_KEY)) {
+      notice?.remove();
+      notice = undefined;
+      return;
+    }
+    if (notice) return;
+    notice = buildNotice('Sign in to keep your progress',
+      'Right now it’s saved in this browser only, so clearing your website data or playing in a ' +
+      'private window will erase it. Sign in and it’s kept in your account, ready on any device.' +
+      browserWarnings(onAppleMobile),
+      [
+        { label: 'Sign in', action: () => {
+          const toggle = document.querySelector('#account-toggle');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          // Open the menu after this tap, or the menu would treat the tap as a click outside it and close.
+          setTimeout(() => { if (toggle?.getAttribute('aria-expanded') !== 'true') toggle?.click(); });
+        } },
+        { label: 'Not now', secondary: true, action: () => { dismiss(ACCOUNT_NOTICE_KEY, notice); notice = undefined; } },
+      ]);
+    player.after(notice);
+  };
+  // Wait to know whether they're signed in, so a signed-in player never sees it flash up.
+  const ready = window.Moonweave?.account?.ready ?? Promise.resolve();
+  Promise.race([ready, new Promise(resolve => setTimeout(resolve, 3000))]).then(() => {
+    if (!signal.aborted) update();
   });
-  page.querySelector('#player').after(notice);
+  window.addEventListener('moonweave:accountchange', update, { signal });
 }
 
 export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: audioContext, elements: audioElements } = {}) {
@@ -201,7 +259,7 @@ export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: 
   note.setAttribute('role', 'note');
   note.hidden = true;
   progress.after(note);
-  showProgressNotice(page, onAppleMobile);
+  showProgressNotice(page, onAppleMobile, Boolean(webBuild.accountSaves), abort.signal);
 
   function showNote(heading, text) {
     const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');

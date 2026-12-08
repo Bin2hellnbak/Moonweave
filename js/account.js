@@ -233,6 +233,8 @@ window.Moonweave = {
       return { username: profile?.username ?? null, picture, pictureUrl: picture === 'google' ? user.photoURL || null : null };
     },
     onChange(listener) { listeners.add(listener); return () => listeners.delete(listener); },
+    // Resolves once it's known whether someone is signed in (or sign-in couldn't load).
+    ready,
   },
 };
 

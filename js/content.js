@@ -52,11 +52,11 @@ window.MOONWEAVE = {
       ],
       url: 'games/darts-together/',
       webBuild: {
-        folder: 'build/20261202/',
-        dataParts: 21,
-        wasmParts: 13,
-        downloadBytes: 28989656,
-        framework: 'framework-audio.js?v=20261202-fullscreen-keyboard',
+        folder: 'build/20261208/',
+        dataParts: 20,
+        wasmParts: 12,
+        downloadBytes: 28478709,
+        framework: 'framework-audio.js?v=20261208',
         viewportRecoveryFlag: 'dartsTogetherViewportRecovery'
       }
     }

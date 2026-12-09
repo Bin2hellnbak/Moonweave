@@ -4,6 +4,10 @@ window.MOONWEAVE = {
   intro: 'A growing collection of games, made to be played.',
   defaultTheme: 'system', // dark, light, or system
   defaultAccent: 'purple', // purple, blue, or rose
+  // Filter order on the home page: what a game is (any tag not listed below, e.g. Board game, Sports)
+  // comes first, then how you play it, then where. Add new tags of the last two kinds here.
+  playStyleTags: ['Single player', 'Multiplayer', 'Co-op'],
+  platformTags: ['Mobile', 'Desktop', 'Controller'],
   games: [
     {
       title: 'Molopony',

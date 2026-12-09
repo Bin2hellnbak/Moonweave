@@ -190,9 +190,16 @@ function createGameFilters(games) {
     const key = tag.toLowerCase();
     if (!labels.has(key)) labels.set(key, tag);
   }));
+  // Core to niche: what a game is (genres) first, then how you play it, then where.
+  // Within each group, tags on more games come first, then A to Z.
+  const lower = list => (Array.isArray(list) ? list : []).map(tag => String(tag).toLowerCase());
+  const playStyles = lower(window.MOONWEAVE.playStyleTags), platforms = lower(window.MOONWEAVE.platformTags);
+  const group = key => platforms.includes(key) ? 2 : playStyles.includes(key) ? 1 : 0;
+  const used = key => games.filter(game => game.tags.some(tag => tag.toLowerCase() === key)).length;
   const filters = [
     { key: null, label: 'All games' },
-    ...[...labels].map(([key, label]) => ({ key, label })).sort((a, b) => a.label.localeCompare(b.label))
+    ...[...labels].map(([key, label]) => ({ key, label }))
+      .sort((a, b) => group(a.key) - group(b.key) || used(b.key) - used(a.key) || a.label.localeCompare(b.label))
   ];
   row.replaceChildren();
   const matches = (game, key) => key === null || game.tags.some(tag => tag.toLowerCase() === key);

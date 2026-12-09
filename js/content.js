@@ -53,11 +53,11 @@ window.MOONWEAVE = {
       ],
       url: 'games/darts-together/',
       webBuild: {
-        folder: 'build/20261208-3/',
+        folder: 'build/20261209/',
         dataParts: 19,
         wasmParts: 12,
-        downloadBytes: 26998008,
-        framework: 'framework-audio.js?v=20261208-3',
+        downloadBytes: 27094913,
+        framework: 'framework-audio.js?v=20261209',
         viewportRecoveryFlag: 'dartsTogetherViewportRecovery',
         accountSaves: true // Progress saves to Moonweave accounts (MoonweaveProgress.cs)
       }

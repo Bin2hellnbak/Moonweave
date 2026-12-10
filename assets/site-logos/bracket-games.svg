@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+  <defs><radialGradient id="card-glow"><stop stop-color="#3c2312"/><stop offset="1" stop-color="#100c09"/></radialGradient></defs>
+  <rect width="960" height="540" fill="url(#card-glow)"/>
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 470 120" x="120" y="178" width="720" height="184">
+  <defs>
+    <radialGradient id="planet" cx=".36" cy=".3" r=".78">
+      <stop offset="0" stop-color="#ffc27a"/><stop offset=".3" stop-color="#ff6a2a"/><stop offset=".65" stop-color="#c8102e"/><stop offset="1" stop-color="#3a000c"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7a4600"/><stop offset=".3" stop-color="#ffd84a"/><stop offset=".5" stop-color="#fffbe0"/><stop offset=".75" stop-color="#ffc83a"/><stop offset="1" stop-color="#7a4600"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff8d0"/><stop offset=".35" stop-color="#ffd84a"/><stop offset=".55" stop-color="#b07a08"/><stop offset=".72" stop-color="#ffe27a"/><stop offset="1" stop-color="#8a5400"/>
+    </linearGradient>
+    <linearGradient id="fire" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff3a2a"/><stop offset=".5" stop-color="#ff8a1a"/><stop offset="1" stop-color="#ffd84a"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4"/></filter>
+    <clipPath id="front"><rect x="-100" y="200" width="600" height="300"/></clipPath>
+  </defs>
+  <!-- mini planet emblem -->
+  <g transform="translate(60 60) scale(.29) translate(-200 -200)">
+    <g transform="rotate(-18 200 200)"><ellipse cx="200" cy="200" rx="182" ry="48" fill="none" stroke="url(#ring)" stroke-width="20"/></g>
+    <circle cx="200" cy="200" r="112" fill="url(#planet)"/>
+    <text x="200" y="250" font-family="'Arial Black','Segoe UI Black',Impact,Arial,sans-serif" font-weight="900" font-size="160" text-anchor="middle" fill="url(#gold)" stroke="#2a0a00" stroke-width="10" paint-order="stroke">B</text>
+    <g transform="rotate(-18 200 200)" clip-path="url(#front)"><ellipse cx="200" cy="200" rx="182" ry="48" fill="none" stroke="url(#ring)" stroke-width="20"/></g>
+  </g>
+  <!-- wordmark -->
+  <g font-family="'Arial Black','Segoe UI Black',Impact,Arial,sans-serif" font-weight="900">
+    <text x="128" y="68" font-size="56" textLength="330" lengthAdjust="spacingAndGlyphs" fill="#ff5a1a" opacity=".55" filter="url(#glow)">BRACKET</text>
+    <text x="128" y="68" font-size="56" textLength="330" lengthAdjust="spacingAndGlyphs" fill="url(#gold)" stroke="#2a1400" stroke-width="5" paint-order="stroke">BRACKET</text>
+    <rect x="130" y="80" width="40" height="5" rx="2.5" fill="url(#fire)"/>
+    <text x="178" y="102" font-size="27" textLength="220" lengthAdjust="spacingAndGlyphs" fill="url(#fire)" stroke="#2a0400" stroke-width="3" paint-order="stroke">G A M E S</text>
+    <rect x="410" y="80" width="46" height="5" rx="2.5" fill="url(#fire)"/>
+  </g>
+</svg>
+</svg>

@@ -186,6 +186,19 @@ export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: 
     const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
     editor.style.bottom = Math.round(inset) + 'px';
   }
+  // Unity listens for keys on the whole window and swallows them, so the page's own text boxes
+  // (the account menu's email, password and username) couldn't be typed into while a game was
+  // open. Keys typed into one of those go to the box only. Registered before the game starts, so
+  // this runs first; the game's own on-screen text box (.unity-mobile-input) still gets its keys.
+  const pageTyping = event => {
+    const target = event.target;
+    if (!(target instanceof Element) || target === canvas || target.closest('.unity-mobile-input')) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable) event.stopImmediatePropagation();
+  };
+  for (const type of ['keydown', 'keypress', 'keyup']) {
+    window.addEventListener(type, pageTyping, { capture: true, signal: abort.signal });
+  }
+
   viewport?.addEventListener('resize', dockKeyboardInput, { signal: abort.signal });
   viewport?.addEventListener('scroll', dockKeyboardInput, { signal: abort.signal });
   document.addEventListener('fullscreenchange', dockKeyboardInput, { signal: abort.signal });

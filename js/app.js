@@ -115,6 +115,81 @@ config.games.forEach(game => {
 
 const updateGameSlideshows = watchGameSlideshows(renderedGames.filter(game => game.hasSlideshow));
 createGameFilters(renderedGames);
+setupSiteStrips();
+
+function setupSiteStrips() {
+  const section = document.querySelector('#other-sites');
+  const toggle = section.querySelector('.strip-toggle');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const base = new URL('assets/site-covers/', document.baseURI).href;
+  let catalog;
+
+  function setPaused(paused) {
+    section.classList.toggle('strips-paused', paused);
+    toggle.textContent = paused ? 'Play previews' : 'Pause previews';
+  }
+  setPaused(motion.matches);
+  motion.addEventListener('change', () => setPaused(motion.matches));
+  toggle.addEventListener('click', () => setPaused(!section.classList.contains('strips-paused')));
+  toggle.hidden = false;
+
+  async function loadStrip(strip) {
+    const key = strip.dataset.covers;
+    catalog ??= fetch(base + 'current/index.json', { signal: AbortSignal.timeout?.(5000) })
+      .then(response => response.json()).catch(() => ({}));
+    const current = (await catalog)?.[key];
+    let titles = strip.dataset.presets.split('|');
+    let url = base + 'presets/' + key + '.webp';
+    if (/^[a-f0-9]{16}$/.test(current?.version) && Array.isArray(current.titles) &&
+        current.titles.length >= 2 && current.titles.length <= 12 &&
+        current.titles.every(title => typeof title === 'string' && title.trim())) {
+      const image = new Image();
+      try {
+        const response = await fetch(base + 'current/' + key + '.webp?v=' + current.version,
+          { signal: AbortSignal.timeout?.(6000) });
+        if (!response.ok) throw Error('Missing cover sheet');
+        image.src = URL.createObjectURL(await response.blob());
+        await image.decode();
+        if (image.naturalWidth === current.titles.length * 240 && image.naturalHeight === 144) {
+          titles = current.titles;
+          url = image.src;
+        }
+      } catch { /* Keep the matching preset titles and sheet together. */ }
+      if (image.src && url !== image.src) URL.revokeObjectURL(image.src);
+    }
+    const track = element('div', 'strip-track');
+    const group = element('div', 'strip-group');
+    group.style.setProperty('--covers', 'url("' + url + '")');
+    group.style.setProperty('--count', titles.length);
+    // Four slots cover the widest card, even if a site's catalogue shrinks.
+    const slots = Math.ceil(4 / titles.length) * titles.length;
+    for (let i = 0; i < slots; i++) {
+      const index = i % titles.length;
+      const title = titles[index];
+      const item = element('span', 'strip-game', title.split(': ')[0]);
+      item.title = title;
+      item.style.setProperty('--position', (100 * index / (titles.length - 1)) + '%');
+      group.append(item);
+    }
+    const copy = group.cloneNode(true);
+    copy.setAttribute('aria-hidden', 'true');
+    track.append(group, copy);
+    track.style.animationDuration = (slots * 10) + 's';
+    strip.append(track);
+  }
+
+  // Only request sheets near the viewport. CSS handles every frame of the loop.
+  const observer = new IntersectionObserver(entries => {
+    for (const { target, isIntersecting } of entries) {
+      target.classList.toggle('in-range', isIntersecting);
+      if (isIntersecting && !target.dataset.started) {
+        target.dataset.started = 'true';
+        loadStrip(target);
+      }
+    }
+  }, { rootMargin: '160px 0px' });
+  section.querySelectorAll('.site-strip').forEach(strip => observer.observe(strip));
+}
 
 function watchGameSlideshows(games) {
   const touchViewport = window.matchMedia('(hover: none) and (pointer: coarse)');

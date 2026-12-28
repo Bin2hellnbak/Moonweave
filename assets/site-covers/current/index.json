@@ -1,0 +1,34 @@
+{
+  "eon": {
+    "version": "79fcb7ad7b7c18d3",
+    "titles": [
+      "Eon Underground",
+      "Eon City",
+      "Eon Arena",
+      "Eon League",
+      "Velocity",
+      "Eon Expanse",
+      "Eon Orrery"
+    ]
+  },
+  "pockets": {
+    "version": "bb42f17a58e1c3a2",
+    "titles": [
+      "Everything Stickman: Ven City RPG",
+      "Ant Clans: Real Wars",
+      "Everything Jet Racing",
+      "Grubby Pinball"
+    ]
+  },
+  "bracket": {
+    "version": "6949471d7a2bbdbc",
+    "titles": [
+      "Leonardslee Lights",
+      "Storm Masters",
+      "Thousand Deaths",
+      "SKYFALL",
+      "Lost Signal",
+      "Stardust Tycoon"
+    ]
+  }
+}

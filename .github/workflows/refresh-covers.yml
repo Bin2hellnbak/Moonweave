@@ -1,0 +1,43 @@
+name: Refresh game covers
+on:
+  schedule:
+    - cron: '37 5 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/refresh-covers.mjs', '.github/workflows/refresh-covers.yml']
+
+permissions:
+  contents: write
+  pages: write
+concurrency: refresh-game-covers
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            tools/refresh-covers.mjs
+            assets/site-covers/current
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm install --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.66.1
+      - run: node tools/refresh-covers.mjs
+      - name: Publish changed covers only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -- assets/site-covers/current
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Refresh game covers and titles"
+          git push origin HEAD:main
+          # A push with GITHUB_TOKEN does not itself rebuild branch-based Pages.
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"

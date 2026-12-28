@@ -18,6 +18,11 @@ html { scrollbar-gutter: stable; }
 @media(min-width:1001px){.other-sites-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .site-strip{overflow:clip;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;cursor:grab;background:var(--bg);border-bottom:1px solid var(--border);padding:12px 0;min-height:138px;mask-image:linear-gradient(to right,transparent,#000 6%,#000 94%,transparent)}
 .strip-track,.strip-group{display:flex;width:max-content}
+.native-strip{overflow-x:auto;overflow-y:hidden;touch-action:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.native-strip::-webkit-scrollbar{display:none}
+.strip-buffer{width:max-content;overflow:clip}
+.strip-buffer .strip-track{position:relative;--loop-shift:calc(-100% / 7)}
+.strip-buffer .strip-group:last-child{position:absolute;left:100%}
 .strip-track{animation:site-scroll linear infinite paused}
 .site-strip.in-range:not(.manual) .strip-track{animation-play-state:running}
 .site-strip.dragging,.site-strip.dragging .strip-game{cursor:grabbing}
@@ -33,7 +38,7 @@ html { scrollbar-gutter: stable; }
   .strip-track{animation:none}
   .site-strip [aria-hidden]{display:none}
 }
-@keyframes site-scroll{to{transform:translateX(-50%)}}
+@keyframes site-scroll{to{transform:translateX(var(--loop-shift,-50%))}}
 .other-site-card{display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);transition:border-color .2s,box-shadow .2s}
 .other-site-art{height:155px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 70% 20%,var(--accent-soft),transparent 75%),var(--surface-raised);border-bottom:1px solid var(--border);color:var(--accent)}
 .other-site-wordmark{position:relative;font-size:3rem;font-weight:650;letter-spacing:-2px;line-height:1;display:flex;align-items:baseline;gap:10px}

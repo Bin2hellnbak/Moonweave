@@ -182,7 +182,17 @@ function setupSiteStrips() {
     for (const link of copy.children) link.tabIndex = -1;
     track.append(group, copy);
     track.style.animationDuration = (slots * 10) + 's';
-    strip.append(track);
+    if (navigator.maxTouchPoints) {
+      // Native horizontal scrolling needs room to coast in either direction.
+      // Seven sets share the same image. The extra end copy fills the CSS loop.
+      const buffer = element('div', 'strip-buffer');
+      for (let i = 0; i < 6; i++) track.append(copy.cloneNode(true));
+      buffer.append(track);
+      strip.classList.add('native-strip');
+      strip.append(buffer);
+    } else {
+      strip.append(track);
+    }
     enableStripControls(strip, track);
     strip.addEventListener('focusin', event => {
       if (event.target.matches('.strip-game:focus-visible')) {
@@ -217,6 +227,47 @@ function enableStripControls(strip, track) {
     clearTimeout(resumeTimer);
     resumeTimer = setTimeout(() => strip.classList.remove('manual'), 5000);
   }
+  if (strip.classList.contains('native-strip')) {
+    let touching = false;
+    let movedSideways = false;
+    let lastLeft = 0;
+    let settleTimer;
+    // Reposition by whole sets only when the browser has finished gliding.
+    // This leaves the visible covers and the CSS animation phase unchanged.
+    function center() {
+      if (touching || !track.lastElementChild.offsetWidth) return;
+      const width = track.firstElementChild.offsetWidth;
+      strip.scrollLeft = 3 * width + (strip.scrollLeft % width);
+      lastLeft = strip.scrollLeft;
+    }
+    function settle() {
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(center, 200);
+      release();
+    }
+    strip.addEventListener('scroll', () => {
+      if (strip.scrollLeft === lastLeft || !track.lastElementChild.offsetWidth) return;
+      lastLeft = strip.scrollLeft;
+      hold();
+      if (touching) movedSideways = true;
+      else settle();
+    }, { passive: true });
+    strip.addEventListener('touchstart', () => {
+      touching = true;
+    }, { passive: true });
+    function endTouch(event) {
+      touching = event.touches.length > 0;
+      if (!touching && movedSideways) {
+        movedSideways = false;
+        settle();
+      }
+    }
+    strip.addEventListener('touchend', endTouch, { passive: true });
+    strip.addEventListener('touchcancel', endTouch, { passive: true });
+    strip.addEventListener('focusout', () => requestAnimationFrame(center));
+    matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', center);
+    center();
+  }
   // Seek the existing CSS loop, including backwards across its seam. With
   // reduced motion or keyboard focus, there is just one scrollable set.
   function move(pixels) {
@@ -233,8 +284,8 @@ function enableStripControls(strip, track) {
 
   strip.addEventListener('pointerdown', event => {
     if (!event.isPrimary || event.button !== 0) return;
-    hold();
     dragged = false;
+    if (event.pointerType === 'touch') return;
     press = { id: event.pointerId, x: event.clientX };
     // Capture on the original link so a tap still activates that exact game.
     event.target.setPointerCapture(event.pointerId);
@@ -243,6 +294,7 @@ function enableStripControls(strip, track) {
     if (press?.id !== event.pointerId) return;
     const dx = press.x - event.clientX;
     if (!dragged && Math.abs(dx) < 6) return;
+    if (!dragged) hold();
     dragged = true;
     strip.classList.add('dragging');
     move(dx);
@@ -252,7 +304,7 @@ function enableStripControls(strip, track) {
     if (press?.id !== event.pointerId) return;
     press = null;
     strip.classList.remove('dragging');
-    release();
+    if (dragged) release();
   }
   strip.addEventListener('pointerup', endPress);
   strip.addEventListener('pointercancel', endPress);
@@ -261,6 +313,7 @@ function enableStripControls(strip, track) {
   strip.addEventListener('click', event => {
     if (dragged && event.detail > 0) event.preventDefault();
   });
+  if (strip.classList.contains('native-strip')) return;
   strip.addEventListener('wheel', event => {
     if (event.ctrlKey || event.metaKey || !event.cancelable) return;
     const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;

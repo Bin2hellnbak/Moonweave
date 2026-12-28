@@ -75,7 +75,7 @@ body {{ background:
   border: 1px solid #ffffff26; box-shadow: 0 30px 70px #00000080, 0 0 0 8px #ffffff08; }}
 .card img {{ width: 100%; height: 100%; object-fit: cover; display: block; }}
 .card-0 {{ left: 650px; top: 58px; transform: rotate(-4deg); z-index: 2; }}
-.card-1 {{ left: 735px; top: 318px; transform: rotate(5deg); z-index: 1; }}
+.card-1 {{ left: 660px; top: 318px; transform: rotate(5deg); z-index: 1; }}
 .card-2 {{ left: 600px; top: 360px; transform: rotate(-9deg); z-index: 0; opacity: .8; }}
 .orbit {{ position: absolute; border: 1.5px solid #2c263a; border-radius: 50%; }}
 .orbit-1 {{ width: 700px; height: 280px; left: 640px; top: 175px; transform: rotate(-22deg); }}

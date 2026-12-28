@@ -1,5 +1,5 @@
 // Run with Node 22+, playwright-core and Chrome. Only update the current set,
-// never the offline presets. The order in each WebP matches its JSON titles.
+// never the offline presets. The WebP, titles and play links share one order.
 import { chromium } from 'playwright-core';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
@@ -37,13 +37,22 @@ async function refresh(page, key, [base, cards, title, cover]) {
     const doc = new DOMParser().parseFromString(html, 'text/html');
     return Array.from(doc.querySelectorAll(cards)).slice(0, 12).map(card => ({
       name: card.querySelector(title)?.textContent.trim().replace(/\s+/g, ' '),
-      path: card.querySelector(cover)?.getAttribute('src')
+      path: card.querySelector(cover)?.getAttribute('src'),
+      // The cover links to the player. The heading can link to a separate info page.
+      play: card.querySelector(cover)?.closest('a[href]')?.getAttribute('href')
     }));
   }, [html, cards, title, cover]);
-  if (games.length < 2 || games.some(g => !g.name || g.name.length > 100 || !g.path))
+  if (games.length < 2 || games.some(g => !g.name || g.name.length > 100 || !g.path || !g.play))
     throw Error('Missing game listings');
   const titles = games.map(g => g.name);
-  if (new Set(titles).size !== titles.length) throw Error('Duplicate listings');
+  const links = games.map(game => {
+    const url = new URL(game.play, base);
+    if (url.origin !== new URL(base).origin || url.username || url.password || url.pathname === '/')
+      throw Error('Invalid game link');
+    return url.href;
+  });
+  if (new Set(titles).size !== titles.length || new Set(links).size !== links.length)
+    throw Error('Duplicate listings');
   const hash = createHash('sha256').update(JSON.stringify(titles));
   const pictures = [];
   for (const game of games) {
@@ -55,7 +64,9 @@ async function refresh(page, key, [base, cards, title, cover]) {
   const version = hash.digest('hex').slice(0, 16);
   const file = join(directory, key + '.webp');
   if (catalog[key]?.version === version && existsSync(file)) {
-    console.log(key, 'unchanged');
+    // A game can move without the artwork or title changing.
+    console.log(key, JSON.stringify(catalog[key].links) === JSON.stringify(links) ? 'unchanged' : 'links updated');
+    catalog[key] = { version, titles, links };
     return;
   }
 
@@ -80,7 +91,7 @@ async function refresh(page, key, [base, cards, title, cover]) {
   const sheet = Buffer.from(data, 'base64');
   if (sheet.length < 1000 || sheet.length > 200_000) throw Error('Unexpected strip size');
   writeFileSync(file, sheet);
-  catalog[key] = { version, titles };
+  catalog[key] = { version, titles, links };
   console.log(key, titles.length, 'covers,', sheet.length, 'bytes');
 }
 

@@ -119,30 +119,30 @@ setupSiteStrips();
 
 function setupSiteStrips() {
   const section = document.querySelector('#other-sites');
-  const toggle = section.querySelector('.strip-toggle');
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const base = new URL('assets/site-covers/', document.baseURI).href;
   let catalog;
 
-  function setPaused(paused) {
-    section.classList.toggle('strips-paused', paused);
-    toggle.textContent = paused ? 'Play previews' : 'Pause previews';
+  function validGameLink(link, origin) {
+    try {
+      const url = new URL(link);
+      return url.origin === origin && url.protocol === 'https:' && !url.username && !url.password && url.pathname !== '/';
+    } catch { return false; }
   }
-  setPaused(motion.matches);
-  motion.addEventListener('change', () => setPaused(motion.matches));
-  toggle.addEventListener('click', () => setPaused(!section.classList.contains('strips-paused')));
-  toggle.hidden = false;
 
   async function loadStrip(strip) {
     const key = strip.dataset.covers;
+    const site = strip.closest('.other-site-card').querySelector('.other-site-visit');
     catalog ??= fetch(base + 'current/index.json', { signal: AbortSignal.timeout?.(5000) })
       .then(response => response.json()).catch(() => ({}));
     const current = (await catalog)?.[key];
     let titles = strip.dataset.presets.split('|');
+    let links = strip.dataset.links.split('|').map(path => new URL(path, site.href).href);
     let url = base + 'presets/' + key + '.webp';
     if (/^[a-f0-9]{16}$/.test(current?.version) && Array.isArray(current.titles) &&
         current.titles.length >= 2 && current.titles.length <= 12 &&
-        current.titles.every(title => typeof title === 'string' && title.trim())) {
+        current.titles.every(title => typeof title === 'string' && title.trim()) &&
+        Array.isArray(current.links) && current.links.length === current.titles.length &&
+        current.links.every(link => validGameLink(link, site.origin))) {
       const image = new Image();
       try {
         const response = await fetch(base + 'current/' + key + '.webp?v=' + current.version,
@@ -152,9 +152,10 @@ function setupSiteStrips() {
         await image.decode();
         if (image.naturalWidth === current.titles.length * 240 && image.naturalHeight === 144) {
           titles = current.titles;
+          links = current.links;
           url = image.src;
         }
-      } catch { /* Keep the matching preset titles and sheet together. */ }
+      } catch { /* Keep the matching preset titles, links and sheet together. */ }
       if (image.src && url !== image.src) URL.revokeObjectURL(image.src);
     }
     const track = element('div', 'strip-track');
@@ -166,16 +167,28 @@ function setupSiteStrips() {
     for (let i = 0; i < slots; i++) {
       const index = i % titles.length;
       const title = titles[index];
-      const item = element('span', 'strip-game', title.split(': ')[0]);
-      item.title = title;
+      const item = element('a', 'strip-game', title.split(': ')[0]);
+      item.href = links[index];
+      item.setAttribute('aria-label', 'Play ' + title);
+      if (i >= titles.length) {
+        item.tabIndex = -1;
+        item.setAttribute('aria-hidden', 'true');
+      }
       item.style.setProperty('--position', (100 * index / (titles.length - 1)) + '%');
       group.append(item);
     }
     const copy = group.cloneNode(true);
     copy.setAttribute('aria-hidden', 'true');
+    for (const link of copy.children) link.tabIndex = -1;
     track.append(group, copy);
     track.style.animationDuration = (slots * 10) + 's';
     strip.append(track);
+    enableStripControls(strip, track);
+    strip.addEventListener('focusin', event => {
+      if (event.target.matches('.strip-game:focus-visible')) {
+        event.target.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' });
+      }
+    });
   }
 
   // Only request sheets near the viewport. CSS handles every frame of the loop.
@@ -189,6 +202,74 @@ function setupSiteStrips() {
     }
   }, { rootMargin: '160px 0px' });
   section.querySelectorAll('.site-strip').forEach(strip => observer.observe(strip));
+}
+
+function enableStripControls(strip, track) {
+  let press;
+  let resumeTimer;
+  let dragged = false;
+
+  function hold() {
+    clearTimeout(resumeTimer);
+    strip.classList.add('manual');
+  }
+  function release() {
+    clearTimeout(resumeTimer);
+    resumeTimer = setTimeout(() => strip.classList.remove('manual'), 5000);
+  }
+  // Seek the existing CSS loop, including backwards across its seam. With
+  // reduced motion or keyboard focus, there is just one scrollable set.
+  function move(pixels) {
+    const animation = track.getAnimations()[0];
+    if (!animation) {
+      strip.scrollLeft += pixels;
+      return;
+    }
+    const duration = animation.effect.getTiming().duration;
+    const distance = track.firstElementChild.offsetWidth;
+    const time = animation.currentTime + pixels * duration / distance;
+    animation.currentTime = ((time % duration) + duration) % duration;
+  }
+
+  strip.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    hold();
+    dragged = false;
+    press = { id: event.pointerId, x: event.clientX };
+    // Capture on the original link so a tap still activates that exact game.
+    event.target.setPointerCapture(event.pointerId);
+  });
+  strip.addEventListener('pointermove', event => {
+    if (press?.id !== event.pointerId) return;
+    const dx = press.x - event.clientX;
+    if (!dragged && Math.abs(dx) < 6) return;
+    dragged = true;
+    strip.classList.add('dragging');
+    move(dx);
+    press.x = event.clientX;
+  });
+  function endPress(event) {
+    if (press?.id !== event.pointerId) return;
+    press = null;
+    strip.classList.remove('dragging');
+    release();
+  }
+  strip.addEventListener('pointerup', endPress);
+  strip.addEventListener('pointercancel', endPress);
+  strip.addEventListener('lostpointercapture', endPress);
+  strip.addEventListener('dragstart', event => event.preventDefault());
+  strip.addEventListener('click', event => {
+    if (dragged && event.detail > 0) event.preventDefault();
+  });
+  strip.addEventListener('wheel', event => {
+    if (event.ctrlKey || event.metaKey || !event.cancelable) return;
+    const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+    if (!delta) return;
+    event.preventDefault();
+    hold();
+    move(delta * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? strip.clientWidth : 1));
+    if (!press) release();
+  }, { passive: false });
 }
 
 function watchGameSlideshows(games) {

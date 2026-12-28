@@ -28,15 +28,15 @@
   <title>Darts Together! · Moonweave</title>
   <link rel="icon" href="assets/branding/moon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/previews/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/styles.css?v=20261228-0414">
-  <link rel="stylesheet" href="css/unity-player.css?v=20261228-0414">
-  <script src="js/content.js?v=20261228-0414" defer></script>
-  <script src="js/appearance.js?v=20261228-0414" defer></script>
-  <script src="js/app.js?v=20261228-0414" defer></script>
-  <script src="js/music.js?v=20261228-0414" defer></script>
-  <script src="js/navigation.js?v=20261228-0414" defer></script>
-  <script src="js/seasonal.js?v=20261228-0414" defer></script>
-  <script src="js/account.js?v=20261228-0414" type="module"></script>
+  <link rel="stylesheet" href="css/styles.css?v=20261228-0425">
+  <link rel="stylesheet" href="css/unity-player.css?v=20261228-0425">
+  <script src="js/content.js?v=20261228-0425" defer></script>
+  <script src="js/appearance.js?v=20261228-0425" defer></script>
+  <script src="js/app.js?v=20261228-0425" defer></script>
+  <script src="js/music.js?v=20261228-0425" defer></script>
+  <script src="js/navigation.js?v=20261228-0425" defer></script>
+  <script src="js/seasonal.js?v=20261228-0425" defer></script>
+  <script src="js/account.js?v=20261228-0425" type="module"></script>
 </head>
 <body>
   <canvas class="seasonal-background" id="seasonal-background" aria-hidden="true" hidden></canvas>
@@ -70,23 +70,22 @@
       <section class="collection" id="games" aria-label="Games"><div class="filter-row" id="game-filters" role="group" aria-label="Filter games by tag"><button class="game-filter" type="button" aria-pressed="true" aria-controls="game-grid">All games <span id="filter-count">2</span></button></div><p class="sr-only" id="filter-status" role="status"></p><div class="game-grid" id="game-grid"></div><noscript><p>Play <a href="games/molopony/">Molopony on Moonweave</a>. Play <a href="games/darts-together/">Darts Together! on Moonweave</a>. Enable JavaScript to see the full collection.</p></noscript></section>
       <section class="other-sites" id="other-sites" aria-labelledby="other-sites-title">
         <div class="other-sites-heading"><span class="other-sites-kicker">BEYOND MOONWEAVE</span><h2 id="other-sites-title">More worlds to play in.</h2><p>Take a little detour. Discover other places making room for play.</p></div>
-        <button type="button" class="strip-toggle" hidden>Pause previews</button>
         <div class="other-sites-grid">
-          <a class="other-site-card" href="https://eongames.co.uk/" aria-label="Visit Eon Games">
+          <article class="other-site-card" aria-label="Eon Games">
             <div class="other-site-art eon-art"><img class="eon-logo-image" style="display:block;width:100%;max-width:100%;height:auto" src="assets/site-logos/eon-games.png" alt="Eon Games logo" width="2221" height="1238" loading="lazy"></div>
-            <div class="site-strip" data-covers="eon" data-presets="Eon Underground|Eon City|Eon Arena|Eon League|Velocity|Eon Expanse|Eon Orrery"></div>
-            <div class="other-site-body"><span class="other-site-tag">BROWSER GAMES</span><h3>Eon Games</h3><p>Hand-built 3D games from a solo developer. Race through neon streets, play car football, or fly through a true-scale solar system.</p><div class="other-site-bottom"><span class="other-site-visit">Visit Eon Games</span><span class="other-site-domain">eongames.co.uk</span></div></div>
-          </a>
-          <a class="other-site-card" href="https://mrpocketsgames.com/" aria-label="Visit Mr Pockets Games">
+            <div class="site-strip" data-covers="eon" data-links="/EonUnderground10/|/EonCity12/|/EonArena/Arena.html|/EonLeague.html|/VELOCITY/index.html|/Expanse.html|/Orrery/Orrery.html" data-presets="Eon Underground|Eon City|Eon Arena|Eon League|Velocity|Eon Expanse|Eon Orrery"></div>
+            <a class="other-site-visit" href="https://eongames.co.uk/" aria-label="Visit site for Eon Games">Visit site<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M5 5h10v10"/></svg></a>
+          </article>
+          <article class="other-site-card" aria-label="Mr Pockets Games">
             <div class="other-site-art eon-art"><img class="eon-logo-image" style="display:block;width:100%;max-width:100%;height:auto" src="assets/site-logos/mr-pockets-games.png" alt="Mr Pockets Games logo" width="1616" height="909" loading="lazy"></div>
-            <div class="site-strip" data-covers="pockets" data-presets="Everything Stickman|Ant Clans|Everything Jet Racing|Grubby Pinball"></div>
-            <div class="other-site-body"><span class="other-site-tag">BROWSER GAMES</span><h3>Mr Pockets Games</h3><p>Original browser games that let you build a life in a stickman RPG or lead an ant colony into battle in real time.</p><div class="other-site-bottom"><span class="other-site-visit">Visit Mr Pockets Games</span><span class="other-site-domain">mrpocketsgames.com</span></div></div>
-          </a>
-          <a class="other-site-card" href="https://bracketgames.co.uk/" aria-label="Visit Bracket Games">
+            <div class="site-strip" data-covers="pockets" data-links="/games/stickman-rpg/|/games/ant-clans-real-wars/|/games/everything-jet-racing/|/games/grubby-pinball/" data-presets="Everything Stickman|Ant Clans|Everything Jet Racing|Grubby Pinball"></div>
+            <a class="other-site-visit" href="https://mrpocketsgames.com/" aria-label="Visit site for Mr Pockets Games">Visit site<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M5 5h10v10"/></svg></a>
+          </article>
+          <article class="other-site-card" aria-label="Bracket Games">
             <div class="other-site-art eon-art"><img class="eon-logo-image" src="assets/site-logos/bracket-games.svg" alt="Bracket Games logo" width="960" height="540" loading="lazy"></div>
-            <div class="site-strip" data-covers="bracket" data-presets="Leonardslee Lights|Storm Masters|Thousand Deaths|SKYFALL|Lost Signal|Stardust Tycoon"></div>
-            <div class="other-site-body"><span class="other-site-tag">BROWSER GAMES</span><h3>Bracket Games</h3><p>Explore a growing collection of free browser games, from fast-paced arcade action to adventures. Pick a game and play, with no downloads or sign-ups.</p><div class="other-site-bottom"><span class="other-site-visit">Visit Bracket Games</span><span class="other-site-domain">bracketgames.co.uk</span></div></div>
-          </a>
+            <div class="site-strip" data-covers="bracket" data-links="/leonardslee-lights/index.html|/storm-masters/index.html|/thousand-deaths/index.html|/skyfall/index.html|/lost-signal/index.html|/stardust/index.html" data-presets="Leonardslee Lights|Storm Masters|Thousand Deaths|SKYFALL|Lost Signal|Stardust Tycoon"></div>
+            <a class="other-site-visit" href="https://bracketgames.co.uk/" aria-label="Visit site for Bracket Games">Visit site<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M5 5h10v10"/></svg></a>
+          </article>
         </div>
       </section>
     </main>

@@ -9,6 +9,15 @@
       "Velocity",
       "Eon Expanse",
       "Eon Orrery"
+    ],
+    "links": [
+      "https://eongames.co.uk/EonUnderground10/",
+      "https://eongames.co.uk/EonCity12/",
+      "https://eongames.co.uk/EonArena/Arena.html",
+      "https://eongames.co.uk/EonLeague.html",
+      "https://eongames.co.uk/VELOCITY/index.html",
+      "https://eongames.co.uk/Expanse.html",
+      "https://eongames.co.uk/Orrery/Orrery.html"
     ]
   },
   "pockets": {
@@ -18,6 +27,12 @@
       "Ant Clans: Real Wars",
       "Everything Jet Racing",
       "Grubby Pinball"
+    ],
+    "links": [
+      "https://mrpocketsgames.com/games/stickman-rpg/",
+      "https://mrpocketsgames.com/games/ant-clans-real-wars/",
+      "https://mrpocketsgames.com/games/everything-jet-racing/",
+      "https://mrpocketsgames.com/games/grubby-pinball/"
     ]
   },
   "bracket": {
@@ -29,6 +44,14 @@
       "SKYFALL",
       "Lost Signal",
       "Stardust Tycoon"
+    ],
+    "links": [
+      "https://bracketgames.co.uk/leonardslee-lights/index.html",
+      "https://bracketgames.co.uk/storm-masters/index.html",
+      "https://bracketgames.co.uk/thousand-deaths/index.html",
+      "https://bracketgames.co.uk/skyfall/index.html",
+      "https://bracketgames.co.uk/lost-signal/index.html",
+      "https://bracketgames.co.uk/stardust/index.html"
     ]
   }
 }

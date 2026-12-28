@@ -63,12 +63,10 @@ config.games.forEach(game => {
     tags.forEach(tag => tagList.append(element('li', 'game-tag', tag)));
     body.append(tagList);
   }
-  const bottom = element('div', 'card-bottom');
   const actions = element('div', 'game-actions');
-  actions.append(link);
-  const details = element('button', 'details-button', 'Details');
+  const details = element('button', 'details-button', 'About');
   details.type = 'button';
-  details.setAttribute('aria-label', `Details about ${game.title}`);
+  details.setAttribute('aria-label', `About ${game.title}`);
   details.setAttribute('aria-haspopup', 'dialog');
   details.addEventListener('click', () => {
     detailsDialog.querySelector('h2').textContent = game.title;
@@ -103,9 +101,10 @@ config.games.forEach(game => {
     detailsDialog.showModal();
     updateGameSlideshows();
   });
-  actions.append(details);
-  bottom.append(actions, element('span', 'platform-note', external ? `Opens on ${game.platform}` : 'Play in browser'));
-  body.append(bottom); card.append(cover, body); grid.append(card);
+  actions.append(link, details);
+  body.append(actions);
+  if (external) body.append(element('span', 'platform-note', `Opens on ${game.platform}`));
+  card.append(cover, body); grid.append(card);
   const entry = { card, tags, hasSlideshow: images.length > 1, slideshowActive: false };
   renderedGames.push(entry);
   if (entry.hasSlideshow) {

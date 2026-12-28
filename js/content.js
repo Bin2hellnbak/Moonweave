@@ -18,9 +18,9 @@ window.MOONWEAVE = {
       },
       tags: ['Board game', 'Multiplayer', 'Mobile'],
       platform: 'Web browser',
-      cover: 'assets/games/molopony/molopony-key-art.jpg?v=20261228-mayfair',
+      cover: 'assets/games/molopony/molopony-key-art.jpg?v=20261228-mayfair-2',
       screenshots: [
-        { src: 'assets/games/molopony/molopony-key-art.jpg?v=20261228-mayfair', alt: 'The purple-suited Molopony wizard welcomes players to a London street lined with game tiles at sunset' },
+        { src: 'assets/games/molopony/molopony-key-art.jpg?v=20261228-mayfair-2', alt: 'The purple-suited Molopony wizard presents the game board above the Molopony title on a London street at sunset' },
         { src: 'assets/games/molopony/molopony-full-board.jpg', alt: 'Six-player Molopony board with every property owned and 110 holiday homes' },
         { src: 'assets/games/molopony/molopony-doubles.jpg', alt: 'Glowing dice rolling after a double' },
         { src: 'assets/games/molopony/molopony-buy.jpg', alt: 'Buying Ipswich and viewing its title deed' },

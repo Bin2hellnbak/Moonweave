@@ -21,9 +21,9 @@ window.MOONWEAVE = {
       tags: ['Board game', 'Multiplayer', 'Mobile'],
       platform: 'Web browser',
       showPlatformBadge: false,
-      cover: 'assets/games/molopony/molopony-key-art.jpg?v=20261229-matching-spaces',
+      cover: 'assets/games/molopony/molopony-key-art.jpg?v=20261229-full-bleed',
       screenshots: [
-        { src: 'assets/games/molopony/molopony-key-art.jpg?v=20261229-matching-spaces', alt: 'The purple-hatted wizard rises over the top row of the mint-green Molopony board, flanked by Communal Cache and Lottery cards' },
+        { src: 'assets/games/molopony/molopony-key-art.jpg?v=20261229-full-bleed', alt: 'The purple-hatted wizard rises over the top row of the mint-green Molopony board, flanked by Communal Cache and Lottery cards' },
         { src: 'assets/games/molopony/molopony-full-board.jpg?v=20261229-gallery', alt: 'Six players on a developed Molopony board, ready to roll from Bristol' },
         { src: 'assets/games/molopony/molopony-doubles.jpg?v=20261229-gallery', alt: 'Two glowing fives extend a doubles streak to two' },
         { src: 'assets/games/molopony/molopony-buy.jpg?v=20261229-gallery', alt: 'London title deed with the purchase price, rents and holiday home costs' },

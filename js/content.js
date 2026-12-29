@@ -24,11 +24,12 @@ window.MOONWEAVE = {
       cover: 'assets/games/molopony/molopony-key-art.jpg?v=20261229-matching-spaces',
       screenshots: [
         { src: 'assets/games/molopony/molopony-key-art.jpg?v=20261229-matching-spaces', alt: 'The purple-hatted wizard rises over the top row of the mint-green Molopony board, flanked by Communal Cache and Lottery cards' },
-        { src: 'assets/games/molopony/molopony-full-board.jpg', alt: 'Six-player Molopony board with every property owned and 110 holiday homes' },
-        { src: 'assets/games/molopony/molopony-doubles.jpg', alt: 'Glowing dice rolling after a double' },
-        { src: 'assets/games/molopony/molopony-buy.jpg', alt: 'Buying Ipswich and viewing its title deed' },
-        { src: 'assets/games/molopony/molopony-mega-trade.jpg', alt: 'A mega trade swapping 28 developed deeds and tens of thousands in cash' },
-        { src: 'assets/games/molopony/molopony-victory.jpg', alt: 'You win: a crowned player celebrating while banknotes rain over the board' }
+        { src: 'assets/games/molopony/molopony-full-board.jpg?v=20261229-gallery', alt: 'Six players on a developed Molopony board, ready to roll from Bristol' },
+        { src: 'assets/games/molopony/molopony-doubles.jpg?v=20261229-gallery', alt: 'Two glowing fives extend a doubles streak to two' },
+        { src: 'assets/games/molopony/molopony-buy.jpg?v=20261229-gallery', alt: 'London title deed with the purchase price, rents and holiday home costs' },
+        { src: 'assets/games/molopony/molopony-mega-trade.jpg?v=20261229-gallery', alt: 'Trading two colour sets and cash for five properties including London and Leeds' },
+        { src: 'assets/games/molopony/molopony-hats.jpg?v=20261229-gallery', alt: 'Customise shows the rare Umbrella Hat on a green counter beside two hat crates' },
+        { src: 'assets/games/molopony/molopony-victory.jpg?v=20261229-gallery', alt: 'A crowned green counter celebrates a win as banknotes fall over the board' }
       ],
       url: 'games/molopony/',
       webBuild: {

@@ -54,18 +54,18 @@ window.MOONWEAVE = {
       cover: 'assets/games/darts-together/darts-together-cover.webp?v=20261228-a1',
       screenshots: [
         { src: 'assets/games/darts-together/darts-together-cover.webp?v=20261228-a1', alt: 'Darts Together! cover artwork' },
-        { src: 'assets/games/darts-together/darts-301-aim.jpg', alt: 'Lining up the first dart in a 301 match against the bot' },
-        { src: 'assets/games/darts-together/darts-flight.jpg', alt: 'The chase camera follows a glowing dart toward the board' },
-        { src: 'assets/games/darts-together/darts-treble-20.jpg', alt: 'A dart hits treble 20 for 60 points' },
-        { src: 'assets/games/darts-together/darts-bullseye-checkout.jpg', alt: 'A 50-point bullseye brings the score to zero and wins the leg' }
+        { src: 'assets/games/darts-together/pub-301.jpg', alt: 'Aiming the second dart after hitting treble 20 in a game of 301' },
+        { src: 'assets/games/darts-together/pub-skins.jpg', alt: 'The Bullseye dart selected in the Dart Skins preview' },
+        { src: 'assets/games/darts-together/pub-cricket.jpg', alt: 'Cricket with the numbers to close marked on two pub chalkboards' },
+        { src: 'assets/games/darts-together/pub-title.jpg', alt: 'The Darts Together title screen with a lit dartboard on a wooden pub wall' }
       ],
       url: 'games/darts-together/',
       webBuild: {
-        folder: 'build/20261209/',
-        dataParts: 19,
-        wasmParts: 12,
-        downloadBytes: 27094913,
-        framework: 'framework-audio.js?v=20261209',
+        folder: 'build/20261229-pub/',
+        dataParts: 26,
+        wasmParts: 17,
+        downloadBytes: 37895439,
+        framework: 'framework-audio.js?v=20261229-pub',
         viewportRecoveryFlag: 'dartsTogetherViewportRecovery',
         accountSaves: true // Progress saves to Moonweave accounts (MoonweaveProgress.cs)
       }

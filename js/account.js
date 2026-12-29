@@ -247,13 +247,47 @@ window.addEventListener('pagehide', () => void flushAllCloudSaves());
 // Only Firebase decides who can read a playtest. No private games are in content.js.
 const testId = 'round1';
 let session;
-function refreshAccess(next) {
+// A user can check the current sign-in without disclosing the invite list.
+function accessStatus(text, retry = false) {
+  document.querySelector('#access-check')?.remove();
+  if (!text || location.hash !== '#playtest' || !new URL(location.href).searchParams.has('check')) return;
+  const row = document.createElement('p');
+  row.id = 'access-check';
+  row.setAttribute('role', 'status');
+  row.textContent = text + ' ';
+  if (retry) {
+    const button = document.createElement('button');
+    button.className = 'details-button';
+    button.textContent = 'Try again';
+    button.addEventListener('click', () => refreshAccess(user));
+    row.append(button);
+  }
+  document.querySelector('#game-filters')?.before(row);
+}
+window.addEventListener('online', () => {
+  if (session?.signal.reason === 'network' && user) refreshAccess(user);
+});
+function refreshAccess(next, attempt = 0) {
   session?.abort();
   session = undefined;
-  if (!next) return;
+  if (!next) {
+    accessStatus('Sign in with the account you used for this link.');
+    return;
+  }
   const controller = new AbortController();
   session = controller;
-  startPlaytest(next, controller).catch(() => controller.abort());
+  accessStatus('Checking your account…');
+  startPlaytest(next, controller).catch(() => {
+    if (controller.signal.aborted || session !== controller) return;
+    controller.abort('network');
+    if (attempt < 2) {
+      setTimeout(() => {
+        if (session === controller && user?.uid === next.uid) refreshAccess(next, attempt + 1);
+      }, 900 * (attempt + 1));
+    } else {
+      accessStatus('Couldn’t check your account. Check your connection and retry.', true);
+    }
+  });
 }
 async function startPlaytest(player, controller) {
   const { signal } = controller;
@@ -268,7 +302,10 @@ async function startPlaytest(player, controller) {
   const membership = api.doc(root, 'members', uid);
   const invitation = await api.getDocFromServer(membership);
   check();
-  if (!invitation.exists()) return;
+  if (!invitation.exists()) {
+    accessStatus('This link isn’t available for the signed-in account (ID ending in ' + uid.slice(-4) + ').', true);
+    return;
+  }
   const unsubscribe = api.onSnapshot(membership, snapshot => {
     if (!snapshot.metadata.fromCache && !snapshot.exists()) controller.abort();
   }, () => controller.abort());
@@ -293,13 +330,21 @@ async function startPlaytest(player, controller) {
       check();
       const url = 'https://firestore.googleapis.com/v1/projects/' + firebaseConfig.projectId
         + '/databases/(default)/documents/playtests/' + testId + '/assets/' + id;
-      const response = await fetch(url, {
-        headers: { Authorization: 'Bearer ' + token }, signal: abort.signal, cache: 'no-store', redirect: 'error'
-      });
-      if (!response.ok) throw new Error('Game file unavailable');
-      const raw = atob((await response.json()).fields.content.bytesValue);
-      const bytes = new Uint8Array(raw.length);
-      for (let i = 0; i < bytes.length; i++) bytes[i] = raw.charCodeAt(i);
+      let bytes;
+      try {
+        const response = await fetch(url, {
+          headers: { Authorization: 'Bearer ' + token }, signal: abort.signal, cache: 'no-store', redirect: 'error'
+        });
+        if (!response.ok) throw new Error('Game file unavailable');
+        const raw = atob((await response.json()).fields.content.bytesValue);
+        bytes = new Uint8Array(raw.length);
+        for (let i = 0; i < bytes.length; i++) bytes[i] = raw.charCodeAt(i);
+      } catch (error) {
+        if (abort.signal.aborted) throw error;
+        check();
+        const asset = await api.getDocFromServer(api.doc(root, 'assets', id));
+        bytes = asset.data().content.toUint8Array();
+      }
       const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
       if (Array.from(hash, n => n.toString(16).padStart(2, '0')).join('') !== id)
         throw new Error('Damaged game file');
@@ -317,11 +362,15 @@ async function startPlaytest(player, controller) {
     const pieces = await Promise.all(files[name].map(id => chunk(id, cancel)));
     return pieces.length === 1 ? pieces[0] : new Blob(pieces);
   }
-  const cover = await file('cover.jpg');
-  check();
-  game.cover = URL.createObjectURL(new Blob([cover], { type: 'image/jpeg' }));
+  // A slow image should never block navigation or hide an authorized card.
+  game.cover = new URL('assets/avatars/gamepad.webp', document.baseURI).href;
+  const cover = file('cover.jpg').then(bytes => {
+    check();
+    game.cover = URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' }));
+    return game.cover;
+  }).catch(() => null);
   game.url = './#playtest';
-  game.webBuild.access = { file, signal };
+  game.webBuild.access = { file, signal, cover };
   const boards = map => {
     check();
     if (!maps.includes(map)) throw new Error('Invalid board');
@@ -360,6 +409,7 @@ async function startPlaytest(player, controller) {
     delete window.Moonweave[bridge];
     URL.revokeObjectURL(game.cover);
   }, { once: true });
+  accessStatus('');
   document.dispatchEvent(new CustomEvent('moonweave:catalogue', { detail: game }));
 }
 window.addEventListener('pageshow', event => {
@@ -1006,5 +1056,6 @@ render(startHint && { username: startHint.username, picture: startHint.picture, 
 loadFirebase().catch(error => {
   console.warn('Moonweave: sign-in is unavailable, so progress is saved on this device only.', error);
   resolveReady();
+  accessStatus('Sign-in couldn’t load. Check your connection and reload the page.');
   render(null);
 });

@@ -110,7 +110,8 @@
   });
 
   function findGame(url) {
-    if (preview && url.href === preview.url.href) return preview;
+    if (preview && url.origin === preview.url.origin && url.pathname === preview.url.pathname &&
+        url.hash === preview.url.hash) return preview;
     return hostedGames.find(game => url.origin === game.url.origin &&
       url.pathname.replace(/\/$/, '') === game.url.pathname.replace(/\/$/, ''));
   }

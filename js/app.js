@@ -125,6 +125,14 @@ document.addEventListener('moonweave:catalogue', ({ detail }) => {
   const current = document.querySelector('.game-filter[aria-pressed="true"]')?.firstChild?.textContent;
   const entry = addGameCard(detail);
   if (!entry) return;
+  detail.webBuild.access.cover?.then(url => {
+    if (!url || detail.webBuild.access.signal.aborted) return;
+    entry.card.querySelector('.cover-image').src = url;
+    if (detailsDialog.open && detailsDialog.querySelector('h2').textContent === detail.title) {
+      const image = detailsMedia.querySelector('.cover-image');
+      if (image) image.src = url;
+    }
+  });
   createGameFilters(renderedGames);
   const buttons = [...document.querySelectorAll('.game-filter')];
   (buttons.find(item => item.firstChild.textContent === current) || buttons[0])?.click();

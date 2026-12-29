@@ -14,13 +14,15 @@ window.MOONWEAVE = {
       description: 'A board, a roll of the dice, and your next move.',
       details: {
         description: 'Roll the dice, buy properties and collect rent as you make your way around the board. Trade deeds and build holiday homes to increase your income. Win by being the last player remaining.',
-        players: '2–6 players online, or 1 player against 1–5 bots'
+        players: '2–6 players online, or 1 player against 1–5 bots',
+        credit: 'Mr Pockets designed the rules for the Molopony board.'
       },
       tags: ['Board game', 'Multiplayer', 'Mobile'],
       platform: 'Web browser',
-      cover: 'assets/games/molopony/molopony-key-art.jpg?v=20261228-properties',
+      showPlatformBadge: false,
+      cover: 'assets/games/molopony/molopony-key-art.jpg?v=20261228-board-edition',
       screenshots: [
-        { src: 'assets/games/molopony/molopony-key-art.jpg?v=20261228-properties', alt: 'The purple-suited Molopony wizard presents three green houses and a red hotel on a London street at sunset' },
+        { src: 'assets/games/molopony/molopony-key-art.jpg?v=20261228-board-edition', alt: 'All 40 Molopony spaces frame the purple-suited wizard, three green houses and a red hotel against the London skyline' },
         { src: 'assets/games/molopony/molopony-full-board.jpg', alt: 'Six-player Molopony board with every property owned and 110 holiday homes' },
         { src: 'assets/games/molopony/molopony-doubles.jpg', alt: 'Glowing dice rolling after a double' },
         { src: 'assets/games/molopony/molopony-buy.jpg', alt: 'Buying Ipswich and viewing its title deed' },

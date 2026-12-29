@@ -52,7 +52,7 @@ config.games.forEach(game => {
     cover.append(image);
     return image;
   });
-  cover.append(element('span', 'cover-label', game.platform));
+  if (game.showPlatformBadge !== false) cover.append(element('span', 'cover-label', game.platform));
   const body = element('div', 'game-body');
   body.append(element('h3', 'game-title', game.title), element('p', 'game-description', game.description));
   const tagValues = Array.isArray(game.tags) ? game.tags : (game.category ? [game.category] : []);
@@ -75,7 +75,8 @@ config.games.forEach(game => {
     facts.replaceChildren();
     for (const [label, value] of [
       ['Players', game.details?.players],
-      ['Platform', game.platform]
+      ['Platform', game.platform],
+      ['Credits', game.details?.credit]
     ]) {
       if (value) facts.append(element('dt', '', label), element('dd', '', value));
     }

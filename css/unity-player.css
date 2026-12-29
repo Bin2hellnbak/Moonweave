@@ -14,13 +14,14 @@
   justify-content: space-between;
   gap: 1rem;
   min-height: calc(44px + 1.25rem + 1px);
-  padding: .625rem;
+  padding: .625rem var(--space-group);
   border-bottom: 1px solid var(--border);
 }
 
 .player-bar h1 {
   max-width: none;
-  margin: 0 0 0 .375rem;
+  margin: 0;
+  overflow-wrap: anywhere;
   font-size: clamp(1.125rem, 3.5vw, 1.5rem);
   font-weight: 600;
   letter-spacing: -.035em;
@@ -110,7 +111,7 @@ progress { width: min(15rem, 75%); height: .65rem; accent-color: var(--accent); 
   align-items: flex-start;
   gap: .85rem;
   margin-top: 1rem;
-  padding: 1rem 1.1rem;
+  padding: var(--space-group);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: radial-gradient(ellipse at 0% 0%, var(--accent-soft), transparent 70%), var(--surface);
@@ -124,9 +125,7 @@ progress { width: min(15rem, 75%); height: .65rem; accent-color: var(--accent); 
 .progress-notice h2 { margin: 0 0 .2rem; font-size: .95rem; font-weight: 600; letter-spacing: -.01em; }
 .progress-notice p { margin: 0; color: var(--muted); font-size: .875rem; line-height: 1.5; max-width: 60ch; }
 .progress-notice-button {
-  flex: 0 0 auto;
-  align-self: center;
-  min-height: 40px;
+  min-height: var(--control-height);
   padding: 0 1rem;
   border: 0;
   border-radius: 10px;
@@ -140,7 +139,6 @@ progress { width: min(15rem, 75%); height: .65rem; accent-color: var(--accent); 
 @media (prefers-reduced-motion: reduce) { .progress-notice { animation: none; } }
 @media (max-width: 650px) {
   .progress-notice { flex-wrap: wrap; }
-  .progress-notice-button { flex-basis: 100%; }
 }
 
 /* Fill the browser window where real fullscreen isn't available (iPhone Safari). */
@@ -187,10 +185,10 @@ progress { width: min(15rem, 75%); height: .65rem; accent-color: var(--accent); 
 .player:-webkit-full-screen .game { flex: 1; max-height: none; min-height: 0; aspect-ratio: auto; }
 .player:-webkit-full-screen .player-bar { display: none; }
 /* The save note's buttons: Sign in and Not now side by side. */
-.progress-notice > .progress-notice-actions { display: flex; flex: 0 0 auto; align-self: center; gap: 8px; }
+.progress-notice > .progress-notice-actions { display: grid; grid-template-columns: repeat(2, 1fr); flex: 0 0 auto; align-self: center; gap: var(--action-gap); }
 .progress-notice-button.secondary { border: 1px solid var(--border); background: var(--surface-raised); color: var(--text); }
 @media (hover: hover) and (pointer: fine) { .progress-notice-button.secondary:hover { border-color: var(--accent); background: var(--surface-raised); } }
 @media (max-width: 650px) {
   .progress-notice > .progress-notice-actions { flex-basis: 100%; }
-  .progress-notice-actions .progress-notice-button { flex: 1; }
+  .progress-notice-actions .progress-notice-button { min-width: 0; padding-inline: var(--space-small); }
 }

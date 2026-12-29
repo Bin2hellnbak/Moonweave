@@ -95,7 +95,22 @@
     else window.scrollTo(0, restoreScroll ? homeScroll : 0);
   }
 
+  let preview;
+  document.addEventListener('moonweave:catalogue', ({ detail: config }) => {
+    const entry = { config, url: new URL(config.url, homeUrl) };
+    preview = entry;
+    config.webBuild.access.signal.addEventListener('abort', () => {
+      if (preview === entry) preview = undefined;
+      if (game?.entry !== entry) return;
+      history.replaceState(null, '', homeUrl);
+      showHome(false);
+      if (config.webBuild.access.signal.reason !== 'delete') location.reload();
+    }, { once: true });
+    if (findGame(new URL(location.href)) === entry) showGame(entry);
+  });
+
   function findGame(url) {
+    if (preview && url.href === preview.url.href) return preview;
     return hostedGames.find(game => url.origin === game.url.origin &&
       url.pathname.replace(/\/$/, '') === game.url.pathname.replace(/\/$/, ''));
   }

@@ -244,6 +244,128 @@ window.addEventListener('pagehide', () => void flushAllCloudSaves());
 
 // ---------- Sign in, sign out and delete ----------
 
+// Only Firebase decides who can read a playtest. No private games are in content.js.
+const testId = 'round1';
+let session;
+function refreshAccess(next) {
+  session?.abort();
+  session = undefined;
+  if (!next) return;
+  const controller = new AbortController();
+  session = controller;
+  startPlaytest(next, controller).catch(() => controller.abort());
+}
+async function startPlaytest(player, controller) {
+  const { signal } = controller;
+  const uid = player.uid;
+  const { api, db } = await getFirestore();
+  function check() {
+    if (signal.aborted || user?.uid !== uid || firebase.auth.currentUser?.uid !== uid)
+      throw new Error('Sign in again to play.');
+  }
+  check();
+  const root = api.doc(db, 'playtests', testId);
+  const membership = api.doc(root, 'members', uid);
+  const invitation = await api.getDocFromServer(membership);
+  check();
+  if (!invitation.exists()) return;
+  const unsubscribe = api.onSnapshot(membership, snapshot => {
+    if (!snapshot.metadata.fromCache && !snapshot.exists()) controller.abort();
+  }, () => controller.abort());
+  signal.addEventListener('abort', unsubscribe, { once: true });
+  const info = await api.getDocFromServer(root);
+  check();
+  const { game, files, bridge, maps } = JSON.parse(info.data().manifest);
+  // Limit concurrent requests and avoid storing private assets in the browser cache.
+  let active = 0;
+  const queue = [];
+  async function chunk(id, cancel) {
+    if (active >= 5) await new Promise(resolve => queue.push(resolve));
+    active++;
+    const abort = new AbortController();
+    const stop = () => abort.abort();
+    try {
+      check();
+      if (cancel?.aborted || !/^[a-f0-9]{64}$/.test(id)) throw new Error('Unavailable');
+      signal.addEventListener('abort', stop, { once: true });
+      cancel?.addEventListener('abort', stop, { once: true });
+      const token = await player.getIdToken();
+      check();
+      const url = 'https://firestore.googleapis.com/v1/projects/' + firebaseConfig.projectId
+        + '/databases/(default)/documents/playtests/' + testId + '/assets/' + id;
+      const response = await fetch(url, {
+        headers: { Authorization: 'Bearer ' + token }, signal: abort.signal, cache: 'no-store', redirect: 'error'
+      });
+      if (!response.ok) throw new Error('Game file unavailable');
+      const raw = atob((await response.json()).fields.content.bytesValue);
+      const bytes = new Uint8Array(raw.length);
+      for (let i = 0; i < bytes.length; i++) bytes[i] = raw.charCodeAt(i);
+      const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+      if (Array.from(hash, n => n.toString(16).padStart(2, '0')).join('') !== id)
+        throw new Error('Damaged game file');
+      check();
+      return bytes;
+    } finally {
+      signal.removeEventListener('abort', stop);
+      cancel?.removeEventListener('abort', stop);
+      active--;
+      queue.shift()?.();
+    }
+  }
+  async function file(name, cancel) {
+    check();
+    const pieces = await Promise.all(files[name].map(id => chunk(id, cancel)));
+    return pieces.length === 1 ? pieces[0] : new Blob(pieces);
+  }
+  const cover = await file('cover.jpg');
+  check();
+  game.cover = URL.createObjectURL(new Blob([cover], { type: 'image/jpeg' }));
+  game.url = './#playtest';
+  game.webBuild.access = { file, signal };
+  const boards = map => {
+    check();
+    if (!maps.includes(map)) throw new Error('Invalid board');
+    return api.collection(root, 'boards', String(1 + maps.indexOf(map)), 'players');
+  };
+  window.Moonweave[bridge] = {
+    async submit(map, score) {
+      if (!Number.isInteger(score) || score <= 0 || score > 2147483647) throw new Error('Invalid score');
+      const ref = api.doc(boards(map), uid);
+      return api.runTransaction(db, async tx => {
+        check();
+        const current = await tx.get(ref);
+        const profileDoc = await tx.get(api.doc(db, 'users', uid));
+        check();
+        const username = profileDoc.data()?.username;
+        if (!username) throw new Error('Profile unavailable');
+        const best = Math.max(score, current.data()?.score || 0);
+        if (best !== current.data()?.score || current.data()?.username !== username)
+          tx.set(ref, { username, score: best, updatedAt: api.serverTimestamp() });
+        return best;
+      });
+    },
+    async read(map) {
+      const rows = boards(map);
+      const [top, mine] = await Promise.all([
+        api.getDocsFromServer(api.query(rows, api.orderBy('score', 'desc'), api.limit(5))),
+        api.getDocFromServer(api.doc(rows, uid))
+      ]);
+      check();
+      return { best: mine.data()?.score || 0, rows: top.docs.map(doc => ({
+        username: doc.data().username, score: doc.data().score, mine: doc.id === uid
+      })) };
+    }
+  };
+  signal.addEventListener('abort', () => {
+    delete window.Moonweave[bridge];
+    URL.revokeObjectURL(game.cover);
+  }, { once: true });
+  document.dispatchEvent(new CustomEvent('moonweave:catalogue', { detail: game }));
+}
+window.addEventListener('pageshow', event => {
+  if (event.persisted && session) location.reload();
+});
+
 async function loadFirebase() {
   const [{ initializeApp }, authApi] = await Promise.all([
     import(SDK + 'firebase-app.js'),
@@ -257,6 +379,7 @@ async function loadFirebase() {
     const changed = !first && (next?.uid ?? null) !== (user?.uid ?? null);
     const previous = user;
     user = next;
+    if (first || changed) refreshAccess(next);
     if (next?.uid !== previous?.uid) {
       profile = null;
       editing = null;
@@ -351,6 +474,12 @@ async function deleteAccount(password) {
   pendingCloud.forEach(pending => clearTimeout(pending.timer));
   pendingCloud.clear();
   const { api, db } = await getFirestore();
+  const playtest = api.doc(db, 'playtests', testId);
+  session?.abort('delete');
+  const cleanup = api.writeBatch(db);
+  for (let n = 1; n <= 5; n++) cleanup.delete(api.doc(playtest, 'boards', String(n), 'players', uid));
+  cleanup.delete(api.doc(playtest, 'members', uid));
+  await cleanup.commit();
   const saves = await api.getDocs(api.collection(db, 'users', uid, 'saves'));
   await Promise.all(saves.docs.map(save => api.deleteDoc(save.ref)));
   await api.deleteDoc(api.doc(db, 'users', uid)); // The username and picture.

@@ -1,7 +1,6 @@
 const loaders = new Map();
 
-function loadUnityLoader(build) {
-  const url = new URL('loader.js', build).href;
+function loadUnityLoader(build, url = new URL('loader.js', build).href) {
   if (!loaders.has(url)) {
     const ready = new Promise((resolve, reject) => {
       const script = document.createElement('script');
@@ -175,7 +174,10 @@ export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: 
   const warning = page.querySelector('#warning');
   const build = new URL(webBuild.folder, gameUrl);
   const abort = new AbortController();
-  const savedBuilds = openSavedBuilds();
+  const access = webBuild.access;
+  // In expanded mode the exit button floats over the canvas. Leave room for top-right controls.
+  if (access || webBuild.insetExit) player.querySelector('.player-bar').style.right = 'calc(22% + env(safe-area-inset-right))';
+  const savedBuilds = access ? Promise.resolve(null) : openSavedBuilds();
   let instance;
   let downloaded = 0;
 
@@ -359,7 +361,9 @@ export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: 
       let response = useSaved ? await cache.match(url) : undefined;
       if (!response) {
         if (useSaved) throw new Error(`The saved copy is missing ${name} part ${part}.`);
-        response = await fetch(url, { signal: abort.signal });
+        response = access
+          ? new Response(await access.file(name + '-' + part + '.part', abort.signal))
+          : await fetch(url, { signal: abort.signal });
         if (!response.ok) throw new Error(`Could not load ${name} part ${part} (${response.status}).`);
       }
       const bytes = await response.arrayBuffer();
@@ -420,19 +424,26 @@ export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: 
     await explainLoading().catch(() => {});
     if (abort.signal.aborted) return;
     try {
+      let loader, framework;
+      if (access) {
+        const files = await Promise.all(['loader.js', webBuild.framework].map(name => access.file(name, abort.signal)));
+        if (abort.signal.aborted || access.signal.aborted) return;
+        [loader, framework] = files.map(bytes => URL.createObjectURL(new Blob([bytes], { type: 'text/javascript' })));
+        urls.push(loader, framework);
+      }
       const [createUnityInstance, data, wasm] = await Promise.all([
-        loadUnityLoader(build),
+        loadUnityLoader(build, loader),
         loadBuildFile('data', webBuild.dataParts, 'application/octet-stream'),
         loadBuildFile('wasm', webBuild.wasmParts, 'application/wasm'),
       ]);
       if (abort.signal.aborted) return;
-      urls.push(URL.createObjectURL(data), URL.createObjectURL(wasm));
+      urls.unshift(URL.createObjectURL(data), URL.createObjectURL(wasm));
       status.textContent = 'Starting ' + title + '…';
       if (onAppleMobile) showNote('Almost there', 'iPhone and iPad take a little longer to start the game. Hang tight!');
       instance = await createUnityInstance(canvas, {
         dataUrl: urls[0],
         codeUrl: urls[1],
-        frameworkUrl: new URL(webBuild.framework, build).href,
+        frameworkUrl: framework || new URL(webBuild.framework, build).href,
         streamingAssetsUrl: new URL('StreamingAssets', gameUrl).href,
         moonweaveAudioContext: audioContext,
         moonweaveAudioElements: audioElements,
@@ -453,7 +464,7 @@ export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: 
       console.error(error);
       showBanner(title + ' couldn’t start. Try reloading the game.', 'error');
     } finally {
-      urls.forEach(url => URL.revokeObjectURL(url));
+      urls.forEach(url => { loaders.delete(url); URL.revokeObjectURL(url); });
     }
   }
 

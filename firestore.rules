@@ -5,9 +5,43 @@ rules_version = '2';
 // Each signed-in player can read, write and delete only their own data:
 //   users/<their user id>                 { username, picture, updatedAt }
 //   users/<their user id>/saves/<game id> { data: string, updatedAt }
-// Nobody can read anyone else's data, and nothing else in the database can be used.
+// Game saves are private. Invited players can compare their best scores.
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Private playtests. Only the project admin provisions invitations and files.
+    match /playtests/{test} {
+      function owner(uid) {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      function invited() {
+        return request.auth != null
+          && exists(/databases/$(database)/documents/playtests/$(test)/members/$(request.auth.uid));
+      }
+      allow get: if invited();
+      match /members/{uid} {
+        allow get, delete: if owner(uid);
+      }
+      match /assets/{id} {
+        allow get: if invited();
+      }
+      match /boards/{board}/players/{uid} {
+        function valid() {
+          let data = request.resource.data;
+          return owner(uid) && invited()
+            && board in ['1', '2', '3', '4', '5']
+            && data.keys().hasOnly(['username', 'score', 'updatedAt'])
+            && data.score is int && data.score > 0 && data.score <= 2147483647
+            && data.updatedAt == request.time
+            && data.username == get(/databases/$(database)/documents/users/$(uid)).data.username;
+        }
+        allow get: if owner(uid) && invited();
+        allow list: if invited() && request.query.limit <= 5;
+        allow create: if valid();
+        allow update: if valid() && request.resource.data.score >= resource.data.score;
+        allow delete: if owner(uid);
+      }
+    }
+
     match /users/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
 

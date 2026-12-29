@@ -31,7 +31,7 @@ detailsDialog.addEventListener('close', () => {
 const renderedGames = [];
 const genreLabels = new Map((config.genreTags || []).map(label => [label.toLowerCase(), label]));
 function element(tag, className, text) { const node = document.createElement(tag); node.className = className; if (text) node.textContent = text; return node; }
-config.games.forEach(game => {
+function addGameCard(game) {
   const url = new URL(game.url, document.baseURI);
   if (!['https:', 'http:'].includes(url.protocol)) return;
   const card = element('article', 'game-card');
@@ -116,6 +116,33 @@ config.games.forEach(game => {
   if (entry.hasSlideshow) {
     createSlideshow(card, cover, images, game.title, () => entry.slideshowActive);
   }
+  return entry;
+}
+config.games.forEach(addGameCard);
+
+// A private card only exists during the session which fetched it.
+document.addEventListener('moonweave:catalogue', ({ detail }) => {
+  const current = document.querySelector('.game-filter[aria-pressed="true"]')?.firstChild?.textContent;
+  const entry = addGameCard(detail);
+  if (!entry) return;
+  createGameFilters(renderedGames);
+  const buttons = [...document.querySelectorAll('.game-filter')];
+  (buttons.find(item => item.firstChild.textContent === current) || buttons[0])?.click();
+  detail.webBuild.access.signal.addEventListener('abort', () => {
+    entry.card.remove();
+    renderedGames.splice(renderedGames.indexOf(entry), 1);
+    if (detailsDialog.querySelector('h2').textContent === detail.title) {
+      detailsDialog.close();
+      detailsMedia.replaceChildren();
+      detailsDialog.querySelector('h2').textContent = '';
+      detailsDialog.querySelector('.details-description').textContent = '';
+      detailsDialog.querySelector('dl').replaceChildren();
+      detailsDialog.querySelector('.details-play-slot').replaceChildren();
+      detailsTags.replaceChildren();
+    }
+    createGameFilters(renderedGames);
+    document.querySelector('.game-filter')?.click();
+  }, { once: true });
 });
 
 const updateGameSlideshows = watchGameSlideshows(renderedGames.filter(game => game.hasSlideshow));

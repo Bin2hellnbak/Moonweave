@@ -20,9 +20,9 @@ window.MOONWEAVE = {
       tags: ['Board game', 'Multiplayer', 'Mobile'],
       platform: 'Web browser',
       showPlatformBadge: false,
-      cover: 'assets/games/molopony/molopony-key-art.jpg?v=20261229-portrait-spaces',
+      cover: 'assets/games/molopony/molopony-key-art.jpg?v=20261229-matching-spaces',
       screenshots: [
-        { src: 'assets/games/molopony/molopony-key-art.jpg?v=20261229-portrait-spaces', alt: 'The purple-hatted wizard rises over the top row of the mint-green Molopony board, flanked by Communal Cache and Lottery cards' },
+        { src: 'assets/games/molopony/molopony-key-art.jpg?v=20261229-matching-spaces', alt: 'The purple-hatted wizard rises over the top row of the mint-green Molopony board, flanked by Communal Cache and Lottery cards' },
         { src: 'assets/games/molopony/molopony-full-board.jpg', alt: 'Six-player Molopony board with every property owned and 110 holiday homes' },
         { src: 'assets/games/molopony/molopony-doubles.jpg', alt: 'Glowing dice rolling after a double' },
         { src: 'assets/games/molopony/molopony-buy.jpg', alt: 'Buying Ipswich and viewing its title deed' },

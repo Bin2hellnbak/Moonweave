@@ -29,6 +29,7 @@ detailsDialog.addEventListener('close', () => {
   updateGameSlideshows();
 });
 const renderedGames = [];
+const genreLabels = new Map((config.genreTags || []).map(label => [label.toLowerCase(), label]));
 function element(tag, className, text) { const node = document.createElement(tag); node.className = className; if (text) node.textContent = text; return node; }
 config.games.forEach(game => {
   const url = new URL(game.url, document.baseURI);
@@ -56,7 +57,11 @@ config.games.forEach(game => {
   const body = element('div', 'game-body');
   body.append(element('h3', 'game-title', game.title), element('p', 'game-description', game.description));
   const tagValues = Array.isArray(game.tags) ? game.tags : (game.category ? [game.category] : []);
-  const tags = [...new Set(tagValues.filter(tag => typeof tag === 'string').map(tag => tag.trim()).filter(Boolean))];
+  const tags = [...new Set(tagValues
+    .filter(tag => typeof tag === 'string')
+    .map(tag => tag.trim())
+    .filter(Boolean)
+    .map(tag => genreLabels.get(tag.toLowerCase()) || tag))];
   if (tags.length) {
     const tagList = element('ul', 'game-tags');
     tagList.setAttribute('aria-label', `${game.title} tags`);

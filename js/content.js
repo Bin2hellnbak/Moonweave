@@ -65,7 +65,7 @@ window.MOONWEAVE = {
         dataParts: 26,
         wasmParts: 17,
         downloadBytes: 37895439,
-        framework: 'framework-audio.js?v=20261229-pub',
+        framework: 'framework-touch.js?v=20261229-touch1',
         viewportRecoveryFlag: 'dartsTogetherViewportRecovery',
         accountSaves: true // Progress saves to Moonweave accounts (MoonweaveProgress.cs)
       }

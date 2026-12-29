@@ -99,6 +99,27 @@ def find(build, kind):
     return matches[0]
 
 
+def patch_darts_touch(code):
+    """Unity 6.7 calls the touch callback directly even when it can suspend."""
+    if 'var jspiPromising=' not in code:
+        return code  # Older synchronous players.
+    start = 'var touchEventHandlerFunc=e=>{'
+    call = 'if(getWasmTableEntry(callbackfunc)(eventTypeId,touchEvent,userData))e.preventDefault()'
+    if code.count(start) != 1 or code.count(call) != 1:
+        fail('Unity touch handling changed. Check JSPI support before publishing Darts Together.')
+    # Wrap once per registration. A null callback unregisters the handler.
+    code = code.replace(start, 'var invokeTouch=callbackfunc?jspiPromising(callbackfunc):null;' + start)
+    # A promise resolves too late to cancel the browser gesture. Only take over
+    # gestures on the game canvas. Unity's synchronous fallback returns a boolean.
+    return code.replace(call, (
+        'var handled=invokeTouch(eventTypeId,touchEvent,userData);'
+        'if(handled&&typeof handled.then==="function"){'
+        'if(e.cancelable&&e.target===Module.canvas)e.preventDefault();'
+        'handled.catch(LogErrorWithAdditionalInformation)'
+        '}else if(handled)e.preventDefault()'
+    ))
+
+
 def patch_framework(code):
     for description, before, after, required in FRAMEWORK_CHANGES:
         count = code.count(before)
@@ -165,7 +186,10 @@ def main():
     shutil.copyfile(find(build, 'loader.js'), out / 'loader.js')
     framework = read_unity_file(find(build, 'framework.js')).decode('utf-8')
     (out / 'framework.js').write_text(framework, encoding='utf-8')
-    (out / 'framework-audio.js').write_text(patch_framework(framework), encoding='utf-8')
+    patched = patch_framework(framework)
+    if args.game == 'darts-together':
+        patched = patch_darts_touch(patched)
+    (out / 'framework-audio.js').write_text(patched, encoding='utf-8')
     data_parts, data_bytes = write_parts(read_unity_file(find(build, 'data')), out, 'data')
     wasm_parts, wasm_bytes = write_parts(read_unity_file(find(build, 'wasm')), out, 'wasm')
     print(f'  data: {data_parts} parts, wasm: {wasm_parts} parts, {(data_bytes + wasm_bytes) / 1e6:.1f} MB to download')

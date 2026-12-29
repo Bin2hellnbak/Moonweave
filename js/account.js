@@ -246,11 +246,23 @@ window.addEventListener('pagehide', () => void flushAllCloudSaves());
 
 // Only Firebase decides who can read a playtest. No private games are in content.js.
 const testId = 'round1';
+// The private player needs Web Crypto. Upgrade only a playtest link or an invited
+// account on the home screen. Never interrupt a running game or copy sign-in data.
+function needsSecureSite() {
+  return location.protocol === 'http:' && location.hostname === 'moonweave.net';
+}
+function openSecureSite() {
+  const target = new URL('https://moonweave.net/?secure=5');
+  target.hash = location.hash === '#playtest' ? 'playtest' : 'games';
+  location.replace(target.href);
+}
 let session;
 // A user can check the current sign-in without disclosing the invite list.
 function accessStatus(text, retry = false) {
   document.querySelector('#access-check')?.remove();
-  if (!text || location.hash !== '#playtest' || !new URL(location.href).searchParams.has('check')) return;
+  if (!text) return;
+  const params = new URL(location.href).searchParams;
+  if (!params.has('secure') && !(location.hash === '#playtest' && params.has('check'))) return;
   const row = document.createElement('p');
   row.id = 'access-check';
   row.setAttribute('role', 'status');
@@ -306,6 +318,18 @@ async function startPlaytest(player, controller) {
     accessStatus('This link isn’t available for the signed-in account (ID ending in ' + uid.slice(-4) + ').', true);
     return;
   }
+  if (needsSecureSite()) {
+    const upgrade = async () => {
+      if (document.documentElement.dataset.view === 'game' || signal.aborted) return;
+      await switching;
+      await flushAllCloudSaves();
+      if (session === controller && !signal.aborted && firebase.auth.currentUser?.uid === uid &&
+          document.documentElement.dataset.view !== 'game') openSecureSite();
+    };
+    document.addEventListener('moonweave:viewchange', upgrade, { signal });
+    await upgrade();
+    return;
+  }
   const unsubscribe = api.onSnapshot(membership, snapshot => {
     if (!snapshot.metadata.fromCache && !snapshot.exists()) controller.abort();
   }, () => controller.abort());
@@ -314,10 +338,12 @@ async function startPlaytest(player, controller) {
   check();
   const { game, files, bridge, maps } = JSON.parse(info.data().manifest);
   // Limit concurrent requests and avoid storing private assets in the browser cache.
+  const limit = window.matchMedia('(pointer: coarse)').matches ? 2 : 4;
+  const problem = (message) => Object.assign(new Error(message), { playerMessage: message });
   let active = 0;
   const queue = [];
   async function chunk(id, cancel) {
-    if (active >= 5) await new Promise(resolve => queue.push(resolve));
+    if (active >= limit) await new Promise(resolve => queue.push(resolve));
     active++;
     const abort = new AbortController();
     const stop = () => abort.abort();
@@ -326,12 +352,13 @@ async function startPlaytest(player, controller) {
       if (cancel?.aborted || !/^[a-f0-9]{64}$/.test(id)) throw new Error('Unavailable');
       signal.addEventListener('abort', stop, { once: true });
       cancel?.addEventListener('abort', stop, { once: true });
-      const token = await player.getIdToken();
-      check();
+      if (!globalThis.crypto?.subtle) throw problem('File verification needs a secure browser. Open https://moonweave.net in an up-to-date browser.');
       const url = 'https://firestore.googleapis.com/v1/projects/' + firebaseConfig.projectId
         + '/databases/(default)/documents/playtests/' + testId + '/assets/' + id;
       let bytes;
       try {
+        const token = await player.getIdToken();
+        check();
         const response = await fetch(url, {
           headers: { Authorization: 'Bearer ' + token }, signal: abort.signal, cache: 'no-store', redirect: 'error'
         });
@@ -342,12 +369,24 @@ async function startPlaytest(player, controller) {
       } catch (error) {
         if (abort.signal.aborted) throw error;
         check();
-        const asset = await api.getDocFromServer(api.doc(root, 'assets', id));
-        bytes = asset.data().content.toUint8Array();
+        try {
+          const asset = await api.getDocFromServer(api.doc(root, 'assets', id));
+          if (!asset.exists()) throw problem('A game file is missing. Please report this to Moonweave.');
+          bytes = asset.data().content.toUint8Array();
+        } catch (fallback) {
+          if (fallback.playerMessage) throw fallback;
+          if (['permission-denied','unauthenticated'].includes(fallback.code))
+            throw problem('Access to the game files was denied. Sign in again and retry.');
+          if (fallback.code === 'resource-exhausted')
+            throw problem('The download limit has been reached. Try again later.');
+          throw problem('The game files could not be downloaded. Check your connection and retry.');
+        }
       }
-      const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+      check();
+      const hash = new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', bytes)
+        .catch(() => { throw problem('This browser could not verify the game files. Try an updated browser.'); }));
       if (Array.from(hash, n => n.toString(16).padStart(2, '0')).join('') !== id)
-        throw new Error('Damaged game file');
+        throw problem('A game file failed its integrity check. Try downloading it again.');
       check();
       return bytes;
     } finally {
@@ -364,7 +403,12 @@ async function startPlaytest(player, controller) {
   }
   // A slow image should never block navigation or hide an authorized card.
   game.cover = new URL('assets/avatars/gamepad.webp', document.baseURI).href;
-  const cover = file('cover.jpg').then(bytes => {
+  const cover = file('cover.jpg').catch(async error => {
+    check();
+    if (!globalThis.crypto?.subtle) throw error;
+    await new Promise(resolve => setTimeout(resolve, 1200));
+    return file('cover.jpg');
+  }).then(bytes => {
     check();
     game.cover = URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' }));
     return game.cover;
@@ -1053,7 +1097,8 @@ document.addEventListener('keydown', event => {
 
 const startHint = readHint();
 render(startHint && { username: startHint.username, picture: startHint.picture, photoURL: startHint.photoURL });
-loadFirebase().catch(error => {
+if (needsSecureSite() && location.hash === '#playtest') openSecureSite();
+else loadFirebase().catch(error => {
   console.warn('Moonweave: sign-in is unavailable, so progress is saved on this device only.', error);
   resolveReady();
   accessStatus('Sign-in couldn’t load. Check your connection and reload the page.');

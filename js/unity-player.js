@@ -423,6 +423,7 @@ export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: 
     }
     await explainLoading().catch(() => {});
     if (abort.signal.aborted) return;
+    let stage = 'downloading the player';
     try {
       let loader, framework;
       if (access) {
@@ -431,6 +432,7 @@ export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: 
         [loader, framework] = files.map(bytes => URL.createObjectURL(new Blob([bytes], { type: 'text/javascript' })));
         urls.push(loader, framework);
       }
+      stage = 'loading the game files';
       const [createUnityInstance, data, wasm] = await Promise.all([
         loadUnityLoader(build, loader),
         loadBuildFile('data', webBuild.dataParts, 'application/octet-stream'),
@@ -440,6 +442,7 @@ export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: 
       urls.unshift(URL.createObjectURL(data), URL.createObjectURL(wasm));
       status.textContent = 'Starting ' + title + '…';
       if (onAppleMobile) showNote('Almost there', 'iPhone and iPad take a little longer to start the game. Hang tight!');
+      stage = 'starting Unity';
       instance = await createUnityInstance(canvas, {
         dataUrl: urls[0],
         codeUrl: urls[1],
@@ -462,7 +465,8 @@ export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: 
     } catch (error) {
       if (abort.signal.aborted) return;
       console.error(error);
-      showBanner(title + ' couldn’t start. Try reloading the game.', 'error');
+      const message = access && (error?.playerMessage || ('Something went wrong while ' + stage + '. Please try again.'));
+      showBanner(message || (title + ' couldn’t start. Try reloading the game.'), 'error');
     } finally {
       urls.forEach(url => { loaders.delete(url); URL.revokeObjectURL(url); });
     }

@@ -81,9 +81,12 @@ function addGameCard(game) {
     }
     stopDetailsSlideshow?.();
     const preview = cover.cloneNode(true);
+    preview.classList.remove('is-fading');
     if (game.showPlatformBadge !== false) preview.append(element('span', 'cover-label', game.platform));
     const slides = [...preview.querySelectorAll('.cover-image')];
     slides.forEach((image, index) => {
+      image.style.transform = '';
+      image.classList.remove('is-adjacent');
       image.classList.toggle('is-active', index === 0 && slides.length > 1);
       image.setAttribute('aria-hidden', String(index !== 0));
     });
@@ -532,67 +535,164 @@ function createSlideshow(card, cover, images, title, canPlay = () => true) {
   // Screenshot navigation is separate from the Play now link.
   card.append(controls);
 
-  function show(index, reset = false) {
-    let next = (index + images.length) % images.length;
-    if (!reset) {
-      const step = index < current ? -1 : 1;
-      while (next !== current && (!images[next].complete || !images[next].naturalWidth)) {
-        next = (next + step + images.length) % images.length;
-      }
-      if (next === current) return;
+  function neighbor(direction) {
+    for (let i = 1; i < images.length; i++) {
+      const index = (current + i * direction + images.length) % images.length;
+      if (images[index].complete && images[index].naturalWidth) return index;
     }
-    current = next;
+    return current;
+  }
+
+  function show(index, fade = true) {
+    cover.classList.toggle('is-fading', fade);
+    current = index;
     images.forEach((image, i) => {
       image.classList.toggle('is-active', i === current);
       image.setAttribute('aria-hidden', String(i !== current));
     });
   }
+
   function schedule() {
     clearTimeout(timer);
-    timer = null;
-    if (!canPlay()) {
-      holdUntil = 0;
-      gesture = null;
-      if (current !== 0) show(0, true);
-      return;
-    }
-    if (reducedMotion.matches || document.hidden || card.hidden || gesture) return;
+    if (!canPlay() || reducedMotion.matches || document.hidden || card.hidden || gesture?.dragging) return;
     timer = setTimeout(() => {
-      show(current + 1);
+      show(neighbor(1));
       schedule();
     }, Math.max(interval, holdUntil - Date.now()));
   }
+
   function navigate(direction) {
-    if (!canPlay()) return;
-    show(current + direction);
+    if (!canPlay() || gesture?.dragging) return;
+    resetSlide();
+    show(neighbor(direction));
     holdUntil = Date.now() + manualDelay;
     schedule();
   }
+
+  // Keep just the selected image and its loaded neighbor moving together.
+  // Distances are in slide widths, so a resize can't separate the two.
+  let offset = 0;
+  let adjacent = null;
+  let frame = null;
+
+  function position(value) {
+    const direction = Math.sign(value);
+    const other = direction ? images[neighbor(-direction)] : null;
+    if (other === images[current]) return;
+    if (other !== adjacent) {
+      if (adjacent) {
+        adjacent.classList.remove('is-adjacent');
+        adjacent.style.transform = '';
+      }
+      adjacent = other;
+      adjacent?.classList.add('is-adjacent');
+    }
+    offset = value;
+    images[current].style.transform = value ? `translate3d(${value * 100}%, 0, 0)` : '';
+    if (adjacent) adjacent.style.transform = `translate3d(${(value - direction) * 100}%, 0, 0)`;
+  }
+
+  function resetSlide() {
+    cancelAnimationFrame(frame);
+    frame = null;
+    position(0);
+  }
+
+  function settle(advance, speed) {
+    if (advance) {
+      // Rebase on the destination without moving either image on screen.
+      const next = images.indexOf(adjacent);
+      images[current].style.transform = '';
+      show(next, false);
+      position(offset - Math.sign(offset));
+    }
+    if (!offset || reducedMotion.matches) return resetSlide();
+    const from = offset;
+    const start = performance.now();
+    const duration = Math.max(130, (150 + 190 * Math.abs(from)) / (1 + speed * .35));
+    function glide(now) {
+      const progress = Math.min(1, Math.max(0, (now - start) / duration));
+      if (progress === 1) return resetSlide();
+      position(from * (1 - progress) ** 3);
+      frame = requestAnimationFrame(glide);
+    }
+    frame = requestAnimationFrame(glide);
+  }
+
   cover.addEventListener('pointerdown', event => {
-    if (!canPlay() || event.pointerType !== 'touch' || !event.isPrimary) return;
-    gesture = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    if (event.pointerType !== 'touch' || !event.isPrimary) return;
+    gesture = { id: event.pointerId, x: event.clientX, y: event.clientY,
+      lastX: event.clientX, lastTime: event.timeStamp, velocity: 0 };
     cover.setPointerCapture(event.pointerId);
-    schedule();
   });
-  cover.addEventListener('pointerup', event => {
-    if (!gesture || gesture.id !== event.pointerId) return;
-    const dx = event.clientX - gesture.x;
-    const dy = event.clientY - gesture.y;
+
+  cover.addEventListener('pointermove', event => {
+    const drag = gesture;
+    if (!drag || drag.id !== event.pointerId) return;
+    const dx = event.clientX - drag.x;
+    if (!drag.dragging) {
+      const dy = event.clientY - drag.y;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 6) return;
+      if (Math.abs(dx) <= Math.abs(dy) || neighbor(1) === current) {
+        gesture = null;
+        return;
+      }
+      // Autoplay may be mid-fade. Grab the more visible slide.
+      if (cover.classList.contains('is-fading')) {
+        const visible = images.findIndex(image => parseFloat(getComputedStyle(image).opacity) > .5);
+        show(visible < 0 ? current : visible, false);
+      }
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+      drag.dragging = true;
+      drag.width = cover.getBoundingClientRect().width;
+      drag.start = offset;
+    }
+    const dt = event.timeStamp - drag.lastTime;
+    if (dt > 0) {
+      const speed = (event.clientX - drag.lastX) / dt;
+      drag.velocity = dt > 80 ? 0 : .65 * speed + .35 * drag.velocity;
+      drag.lastX = event.clientX;
+      drag.lastTime = event.timeStamp;
+    }
+    position(Math.max(-1, Math.min(1, drag.start + dx / drag.width)));
+  });
+
+  function release(event) {
+    const drag = gesture;
+    if (!drag || drag.id !== event.pointerId) return;
     gesture = null;
-    if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-      event.preventDefault();
-      navigate(dx < 0 ? 1 : -1);
-    } else schedule();
-  });
-  cover.addEventListener('pointercancel', () => { gesture = null; schedule(); });
-  reducedMotion.addEventListener('change', schedule);
-  document.addEventListener('visibilitychange', schedule);
-  card.addEventListener('slideshowvisibilitychange', schedule);
+    if (!drag.dragging) return;
+    const velocity = event.timeStamp - drag.lastTime < 90 ? drag.velocity : 0;
+    const flick = Math.abs(velocity) > .4 && Math.abs(offset * drag.width) > 12;
+    const advance = flick ? Math.sign(velocity) === Math.sign(offset) : Math.abs(offset) >= .23;
+    settle(event.type === 'pointerup' && adjacent && advance, Math.abs(velocity));
+    holdUntil = Date.now() + manualDelay;
+    schedule();
+  }
+  cover.addEventListener('pointerup', release);
+  cover.addEventListener('pointercancel', release);
+  cover.addEventListener('lostpointercapture', release);
+
+  function refresh() {
+    if (!canPlay() || document.hidden || reducedMotion.matches) {
+      gesture = null;
+      resetSlide();
+      if (!canPlay() && current !== 0) show(0);
+      if (!canPlay()) holdUntil = 0;
+    }
+    schedule();
+  }
+  reducedMotion.addEventListener('change', refresh);
+  document.addEventListener('visibilitychange', refresh);
+  card.addEventListener('slideshowvisibilitychange', refresh);
   schedule();
   return () => {
+    gesture = null;
+    resetSlide();
     clearTimeout(timer);
-    reducedMotion.removeEventListener('change', schedule);
-    document.removeEventListener('visibilitychange', schedule);
-    card.removeEventListener('slideshowvisibilitychange', schedule);
+    reducedMotion.removeEventListener('change', refresh);
+    document.removeEventListener('visibilitychange', refresh);
+    card.removeEventListener('slideshowvisibilitychange', refresh);
   };
 }

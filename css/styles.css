@@ -77,8 +77,9 @@ html { scrollbar-gutter: stable; }
 /* Gameplay screenshots: automatic playback, touch swipes and desktop hover arrows. */
 .has-slideshow{position:relative}
 .has-slideshow .game-cover{aspect-ratio:16/9;touch-action:pan-y pinch-zoom}
-.has-slideshow .slideshow-slide{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .7s ease;transform:none;user-select:none;-webkit-user-drag:none}
-.has-slideshow .slideshow-slide.is-active{opacity:1}
+.has-slideshow .slideshow-slide{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:none;transform:none;user-select:none;-webkit-user-drag:none}
+.has-slideshow .is-fading .slideshow-slide{transition:opacity .7s ease}
+.has-slideshow .slideshow-slide.is-active,.has-slideshow .slideshow-slide.is-adjacent{opacity:1}
 .slideshow-controls{display:none;position:absolute;top:0;left:0;right:0;aspect-ratio:16/9;pointer-events:none}
 .slideshow-arrow{position:absolute;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:38px;height:44px;padding:0;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font-size:30px;line-height:1;pointer-events:none}
 .slideshow-prev{left:10px}

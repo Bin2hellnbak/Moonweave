@@ -65,9 +65,11 @@
   container-type: size;
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  place-items: end center;
-  padding: clamp(12px, 2vw, 20px);
-  background: var(--surface);
+  place-items: center;
+  padding: clamp(16px, 3vw, 32px);
+  color-scheme: dark;
+  color: #fff;
+  background: #08090a;
 }
 .loading-cover {
   position: absolute;
@@ -76,34 +78,44 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: .5;
+  opacity: .15;
   pointer-events: none;
 }
 .loading-panel {
   display: grid;
   justify-items: center;
-  gap: .5rem;
-  width: min(27rem, 100%);
+  gap: .875rem;
+  width: min(24rem, 100%);
   min-width: 0;
   max-height: 100%;
   overflow: auto;
-  padding: .75rem var(--space-group);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--surface);
-  background: color-mix(in srgb, var(--surface) 96%, transparent);
   text-align: center;
-  box-shadow: 0 4px 20px #0002;
+  text-shadow: 0 1px 4px #0009;
 }
 /* Keep wide cover titles in frame when the player is tall. */
 @container (aspect-ratio < 4/3) {
+  .loading-panel { padding-top: min(24cqh, 7rem); }
   .loading-cover {
     height: auto;
     mask-image: linear-gradient(#000 75%, transparent);
   }
 }
 .loading p { margin: 0; }
-progress { width: min(15rem, 75%); height: .65rem; accent-color: var(--accent); }
+.loading progress {
+  appearance: none;
+  width: min(16rem, 85%);
+  height: 6px;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #ffffff38;
+  accent-color: white;
+}
+.loading progress::-webkit-progress-bar { background: transparent; }
+.loading progress::-webkit-progress-value { background: white; border-radius: 6px; }
+.loading progress::-moz-progress-bar { background: white; border-radius: 6px; }
+.loading #retry { color: white; background: #ffffff12; border-color: #ffffff48; }
+.loading #retry:hover { background: #ffffff24; }
 .warning { margin: 0; padding: .65rem 1rem; color: var(--muted); font-size: .875rem; }
 
 .player:fullscreen { display: flex; flex-direction: column; border: 0; border-radius: 0; }
@@ -119,16 +131,15 @@ progress { width: min(15rem, 75%); height: .65rem; accent-color: var(--accent); 
   display: flex;
   align-items: flex-start;
   gap: .75rem;
-  padding-top: .5rem;
-  border-top: 1px solid var(--border);
-  color: var(--muted);
+  padding-top: .75rem;
+  color: #c9cbce;
   font-size: .875rem;
   line-height: 1.45;
   text-align: left;
   animation: loading-note-in .45s ease-out .2s both;
 }
-.loading-note strong { display: block; margin-bottom: .15rem; color: var(--text); font-weight: 600; }
-.loading-note-icon { flex: 0 0 18px; width: 18px; height: 18px; margin-top: .1rem; fill: var(--accent); }
+.loading-note strong { display: block; margin-bottom: .15rem; color: white; font-weight: 600; }
+.loading-note-icon { flex: 0 0 18px; width: 18px; height: 18px; margin-top: .1rem; fill: white; }
 @keyframes loading-note-in { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { .loading-note { animation: none; } }
 /* Short screens (a phone held sideways): keep just the heading so nothing is cut off. */

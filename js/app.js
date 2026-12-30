@@ -47,7 +47,8 @@ function addGameCard(game) {
   const screenshots = game.screenshots?.length ? game.screenshots : [{ src: game.cover, alt: `${game.title} game artwork` }];
   const images = screenshots.map((shot, index) => {
     const image = element('img', 'cover-image' + (screenshots.length > 1 ? ' slideshow-slide' + (index === 0 ? ' is-active' : '') : ''));
-    image.src = shot.src; image.alt = shot.alt; image.width = 1280; image.height = 720;
+    if (shot.src) image.src = shot.src;
+    image.alt = shot.alt; image.width = 1280; image.height = 720;
     image.decoding = 'async';
     image.setAttribute('aria-hidden', String(index !== 0));
     cover.append(image);
@@ -113,7 +114,14 @@ function addGameCard(game) {
   const entry = { card, tags, hasSlideshow: images.length > 1, slideshowActive: false };
   renderedGames.push(entry);
   if (entry.hasSlideshow) {
-    createSlideshow(card, cover, images, game.title, () => entry.slideshowActive);
+    entry.stopSlideshow = createSlideshow(card, cover, images, game.title, () => entry.slideshowActive);
+    for (const type of ['pointerenter', 'pointerleave']) {
+      card.addEventListener(type, event => {
+        if (event.pointerType !== 'mouse') return;
+        entry.hovered = type === 'pointerenter';
+        updateGameSlideshows();
+      });
+    }
   }
   return entry;
 }
@@ -122,20 +130,57 @@ config.games.forEach(addGameCard);
 // A private card only exists during the session which fetched it.
 document.addEventListener('moonweave:catalogue', ({ detail }) => {
   const current = document.querySelector('.game-filter[aria-pressed="true"]')?.firstChild?.textContent;
+  const { file, signal, cover } = detail.webBuild.access;
+  const gallery = Array.isArray(detail.gallery) ? detail.gallery : [];
+  if (gallery.length) {
+    detail.screenshots = [
+      { src: detail.cover, alt: detail.title + ' game artwork' },
+      ...gallery.map(shot => ({ alt: shot.alt }))
+    ];
+  }
   const entry = addGameCard(detail);
   if (!entry) return;
-  detail.webBuild.access.cover?.then(url => {
-    if (!url || detail.webBuild.access.signal.aborted) return;
-    entry.card.querySelector('.cover-image').src = url;
+  const images = entry.card.querySelectorAll('.cover-image');
+  const urls = [];
+  function setImage(index, url) {
+    if (!url || signal.aborted) return;
+    images[index].src = url;
     if (detailsDialog.open && detailsDialog.querySelector('h2').textContent === detail.title) {
-      const image = detailsMedia.querySelector('.cover-image');
+      const image = detailsMedia.querySelectorAll('.cover-image')[index];
       if (image) image.src = url;
     }
-  });
+  }
+  cover?.then(url => setImage(0, url));
+
+  // Use the same verified session as the player. Skip downloads on direct game links.
+  let observer;
+  function loadGallery() {
+    observer?.disconnect();
+    gallery.forEach(async (shot, index) => {
+      try {
+        const bytes = await file(shot.file);
+        if (signal.aborted) return;
+        const url = URL.createObjectURL(new Blob([bytes], { type: 'image/webp' }));
+        urls.push(url);
+        setImage(index + 1, url);
+      } catch {
+        // A missing screenshot must leave the rest of the gallery playable.
+      }
+    });
+  }
+  if (gallery.length && 'IntersectionObserver' in window) {
+    observer = new IntersectionObserver(entries => {
+      if (entries.some(item => item.isIntersecting)) loadGallery();
+    }, { rootMargin: '180px' });
+    observer.observe(entry.card);
+  } else if (gallery.length) loadGallery();
   createGameFilters(renderedGames);
   const buttons = [...document.querySelectorAll('.game-filter')];
   (buttons.find(item => item.firstChild.textContent === current) || buttons[0])?.click();
-  detail.webBuild.access.signal.addEventListener('abort', () => {
+  signal.addEventListener('abort', () => {
+    observer?.disconnect();
+    entry.stopSlideshow?.();
+    urls.forEach(url => URL.revokeObjectURL(url));
     entry.card.remove();
     renderedGames.splice(renderedGames.indexOf(entry), 1);
     if (detailsDialog.querySelector('h2').textContent === detail.title) {
@@ -152,7 +197,7 @@ document.addEventListener('moonweave:catalogue', ({ detail }) => {
   }, { once: true });
 });
 
-const updateGameSlideshows = watchGameSlideshows(renderedGames.filter(game => game.hasSlideshow));
+const updateGameSlideshows = watchGameSlideshows(renderedGames);
 createGameFilters(renderedGames);
 setupSiteStrips();
 
@@ -364,12 +409,12 @@ function enableStripControls(strip, track) {
   }, { passive: false });
 }
 
-function watchGameSlideshows(games) {
+function watchGameSlideshows(cards) {
   const touchViewport = window.matchMedia('(hover: none) and (pointer: coarse)');
-  let hoveredGame;
   let frame = null;
 
   function update() {
+    const games = cards.filter(game => game.hasSlideshow);
     let activeGame;
     if (!document.hidden && !detailsDialog.open) {
       if (touchViewport.matches) {
@@ -389,8 +434,8 @@ function watchGameSlideshows(games) {
             closestDistance = distance;
           }
         }
-      } else if (hoveredGame && !hoveredGame.card.hidden) {
-        activeGame = hoveredGame;
+      } else {
+        activeGame = games.find(game => game.hovered && !game.card.hidden);
       }
     }
     for (const game of games) {
@@ -409,18 +454,6 @@ function watchGameSlideshows(games) {
     });
   }
 
-  for (const game of games) {
-    game.card.addEventListener('pointerenter', event => {
-      if (event.pointerType !== 'mouse') return;
-      hoveredGame = game;
-      update();
-    });
-    game.card.addEventListener('pointerleave', event => {
-      if (event.pointerType !== 'mouse' || hoveredGame !== game) return;
-      hoveredGame = undefined;
-      update();
-    });
-  }
   window.addEventListener('scroll', updateOnFrame, { passive: true });
   window.addEventListener('resize', updateOnFrame);
   window.addEventListener('load', updateOnFrame);
@@ -500,8 +533,14 @@ function createSlideshow(card, cover, images, title, canPlay = () => true) {
   card.append(controls);
 
   function show(index, reset = false) {
-    const next = (index + images.length) % images.length;
-    if (!reset && (!images[next].complete || !images[next].naturalWidth)) return;
+    let next = (index + images.length) % images.length;
+    if (!reset) {
+      const step = index < current ? -1 : 1;
+      while (next !== current && (!images[next].complete || !images[next].naturalWidth)) {
+        next = (next + step + images.length) % images.length;
+      }
+      if (next === current) return;
+    }
     current = next;
     images.forEach((image, i) => {
       image.classList.toggle('is-active', i === current);

@@ -163,6 +163,138 @@ function showProgressNotice(page, onAppleMobile, accountSaves, signal) {
   window.addEventListener('moonweave:accountchange', update, { signal });
 }
 
+// Paint the back half first, then the opaque crescent, then the near half.
+// The head, halo and each piece of the tail belong to their own depth plane.
+function startStarOrbit(canvas, progress) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    canvas.hidden = true;
+    return () => {};
+  }
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const pi = Math.PI;
+  const turn = 2 * pi;
+  const moon = new Path2D('M-9 -34 C-48 -23 -42 28 -10 35 C9 40 27 30 34 14 C5 24 -20 -3 -9 -34Z');
+  const spark = new Path2D('M0 -1 Q.09 -.1 .82 0 Q.09 .1 0 1 Q-.09 .1 -.82 0 Q-.09 -.1 0 -1Z');
+  ctx.setTransform(2, 0, 0, 2, 320, 160);
+  ctx.lineCap = 'round';
+  const pearl = ctx.createLinearGradient(-30, -31, 24, 39);
+  pearl.addColorStop(0, '#fff');
+  pearl.addColorStop(.46, '#dfceff');
+  pearl.addColorStop(1, '#b598ff');
+
+  function glow(radius, color) {
+    const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
+    gradient.addColorStop(0, color);
+    gradient.addColorStop(1, color.slice(0, 7) + '00');
+    return gradient;
+  }
+  const moonGlow = glow(77, '#b28bff55');
+  const starGlow = glow(13, '#a4daffdc');
+  const dust = Array.from({ length: 32 }, (_, i) => {
+    const a = i * 2.4, r = .55 + .45 * Math.abs(Math.sin(i * 7.3));
+    return [137 * r * Math.cos(a), 69 * r * Math.sin(a)];
+  });
+
+  function star(x, y, size, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(size, size);
+    ctx.fillStyle = color;
+    ctx.fill(spark);
+    ctx.restore();
+  }
+
+  const startTime = performance.now();
+  let frame;
+  function paint(now) {
+    const still = motion.matches;
+    const t = still ? 0 : (now - startTime) / 1000;
+    const head = (still ? .84 : 3.23 + t * turn / 4.2) % turn;
+    const tilt = -.38 + .055 * Math.sin(t * .7);
+    const filled = still ? 0 : progress.position * turn;
+    ctx.clearRect(-160, -80, 320, 160);
+    ctx.fillStyle = moonGlow;
+    ctx.fillRect(-78, -78, 156, 156);
+    dust.forEach(([x, y], i) => {
+      const brightness = .52 + .32 * Math.sin(t * 1.6 + i);
+      ctx.globalAlpha = brightness;
+      if (i % 6 === 0) star(x, y, 2 + 2 * brightness, '#decfff');
+      else {
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(x, y, .8, 0, turn);
+        ctx.fill();
+      }
+    });
+    ctx.globalAlpha = 1;
+    function half(front) {
+      const start = front ? 0 : pi, end = start + pi;
+      ctx.save();
+      ctx.rotate(tilt);
+      function ring(to, width, color) {
+        if (to <= start) return;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 100, 19, 0, start, Math.min(end, to));
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.stroke();
+      }
+      ring(end, 1, '#d5caff44');
+      ring(filled, 1.45, '#c5aeffcc');
+      // Split the tail at the two ends of the ellipse, even when it spans both halves.
+      for (let i = 27; i >= 0; i--) {
+        const a = (head - (i + .5) * .035 + turn) % turn;
+        if ((a < pi) !== front) continue;
+        const strength = 1 - i / 28;
+        ctx.globalAlpha = strength * strength;
+        ctx.lineWidth = 2.3 * strength;
+        ctx.strokeStyle = '#c0e5ff';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 100, 19, 0, a - .018, a + .018);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      if ((head < pi) === front) {
+        ctx.translate(100 * Math.cos(head), 19 * Math.sin(head));
+        ctx.rotate(-tilt);
+        ctx.fillStyle = starGlow;
+        ctx.fillRect(-13, -13, 26, 26);
+        star(0, 0, 8 + Math.sin(3 * t), '#fff');
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(0, 0, 1.8, 0, turn);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    half(false);
+    ctx.save();
+    ctx.translate(0, 1.7 * Math.sin(t * 1.6));
+    ctx.fillStyle = pearl;
+    ctx.shadowColor = '#bb9cff88';
+    ctx.shadowBlur = 18;
+    ctx.fill(moon);
+    ctx.shadowBlur = 0;
+    star(14, -16, 12 + 1.8 * Math.sin(2.4 * t), '#fff');
+    star(30, -31, 4.4, '#bc9dff');
+    ctx.restore();
+    half(true);
+    if (!still) frame = requestAnimationFrame(paint);
+  }
+  function refresh() {
+    cancelAnimationFrame(frame);
+    paint(performance.now());
+  }
+  motion.addEventListener('change', refresh);
+  refresh();
+  return () => {
+    cancelAnimationFrame(frame);
+    motion.removeEventListener('change', refresh);
+  };
+}
+
 export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: audioContext, elements: audioElements } = {}) {
   const canvas = page.querySelector('#canvas');
   const player = page.querySelector('#player');
@@ -266,14 +398,25 @@ export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: 
     if (window.__moonweaveGameUsesSaves) showBanner(`Your account changed. Reload ${title} to use the right progress.`, 'warning');
   }, { signal: abort.signal });
 
-  // A friendly note under the progress bar explaining why loading can take a while.
+  const percentage = loading.querySelector('.loading-percent');
+  const stopOrbit = startStarOrbit(loading.querySelector('.star-orbit'), progress);
+  abort.signal.addEventListener('abort', stopOrbit, { once: true });
+  function reportProgress(value) {
+    if (!Number.isFinite(value) || progress.hidden) return;
+    progress.value = Math.min(1, Math.max(progress.value, value));
+    // Unity can report 1 before the game is ready to take over the canvas.
+    const label = Math.min(99, Math.floor(progress.value * 100)) + '%';
+    if (percentage.textContent !== label) percentage.textContent = label;
+  }
+  reportProgress(0);
+
   const onAppleMobile = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // iPadOS reports as a Mac
   const note = document.createElement('div');
   note.className = 'loading-note';
   note.setAttribute('role', 'note');
   note.hidden = true;
-  progress.after(note);
+  loading.querySelector('.loading-caption').after(note);
   showProgressNotice(page, onAppleMobile, Boolean(webBuild.accountSaves), abort.signal);
 
   function showNote(heading, text) {
@@ -286,6 +429,7 @@ export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: 
     const label = document.createElement('strong');
     label.textContent = heading;
     const body = document.createElement('span');
+    body.className = 'sr-only';
     body.textContent = text;
     words.append(label, body);
     note.replaceChildren(icon, words);
@@ -313,6 +457,7 @@ export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: 
   function showBanner(message, type) {
     if (type === 'error') {
       status.textContent = message;
+      stopOrbit();
       progress.hidden = true;
       retry.hidden = false;
       note.hidden = true;
@@ -370,7 +515,7 @@ export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: 
       if (saving) saves.push(cache.put(url, new Response(bytes)).catch(() => { saving = false; }));
       counted.bytes += bytes.byteLength;
       downloaded += bytes.byteLength;
-      progress.value = 0.65 * downloaded / webBuild.downloadBytes;
+      reportProgress(0.65 * Math.min(1, downloaded / webBuild.downloadBytes));
       return bytes;
     });
     downloads.forEach(download => download.catch(() => {})); // Failures are reported below.
@@ -459,7 +604,8 @@ export function mountUnityPlayer(page, gameUrl, { title, webBuild }, { context: 
         [webBuild.viewportRecoveryFlag]: true,
         cacheControl: () => 'no-store',
         showBanner,
-      }, value => { progress.value = 0.65 + 0.35 * value; });
+      }, value => reportProgress(0.65 + 0.35 * value));
+      stopOrbit();
       loading.hidden = true;
       savedBuilds.then(cache => cache && forgetOlderBuilds(cache, build));
     } catch (error) {

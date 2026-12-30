@@ -65,7 +65,8 @@
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
-  padding: clamp(16px, 3vw, 32px);
+  container-type: size;
+  padding: clamp(10px, 2vw, 24px);
   color-scheme: dark;
   color: #fff;
   background: #08090a;
@@ -84,7 +85,7 @@
 .loading-panel {
   display: grid;
   justify-items: center;
-  gap: .875rem;
+  gap: .5rem;
   width: min(24rem, 100%);
   min-width: 0;
   max-height: 100%;
@@ -92,20 +93,32 @@
   text-align: center;
   text-shadow: 0 1px 4px #0009;
 }
-.loading p { margin: 0; }
-.loading progress {
-  appearance: none;
-  width: min(16rem, 85%);
-  height: 6px;
-  border: 0;
-  border-radius: 6px;
-  overflow: hidden;
-  background: #ffffff38;
-  accent-color: white;
+.star-orbit {
+  display: block;
+  width: min(100%, 20rem);
+  max-height: 41cqh;
+  aspect-ratio: 2;
+  object-fit: contain;
+  pointer-events: none;
 }
-.loading progress::-webkit-progress-bar { background: transparent; }
-.loading progress::-webkit-progress-value { background: white; border-radius: 6px; }
-.loading progress::-moz-progress-bar { background: white; border-radius: 6px; }
+.loading-caption {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: .6rem;
+  font-size: .9375rem;
+  line-height: 1.45;
+  font-weight: 500;
+}
+.loading p { margin: 0; }
+.loading-percent {
+  color: #ddceff;
+  font-size: .875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#progress[hidden] ~ .star-orbit,
+#progress[hidden] ~ .loading-caption .loading-percent { display: none; }
 .loading #retry { color: white; background: #ffffff12; border-color: #ffffff48; }
 .loading #retry:hover { background: #ffffff24; }
 .warning { margin: 0; padding: .65rem 1rem; color: var(--muted); font-size: .875rem; }
@@ -118,24 +131,23 @@
   .game { aspect-ratio: 4 / 5; max-height: min(31rem, calc(100svh - 10.5rem)); }
 }
 
-/* Note under the progress bar explaining why loading can take a while. */
+/* Keep the first-load hint separate from the changing stage and percentage. */
 .loading-note {
   display: flex;
-  align-items: flex-start;
-  gap: .75rem;
-  padding-top: .75rem;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  padding-top: clamp(.5rem, 9cqh, 3.5rem);
   color: #c9cbce;
-  font-size: .875rem;
-  line-height: 1.45;
-  text-align: left;
-  animation: loading-note-in .45s ease-out .2s both;
+  font-size: .8125rem;
 }
-.loading-note strong { display: block; margin-bottom: .15rem; color: white; font-weight: 600; }
-.loading-note-icon { flex: 0 0 18px; width: 18px; height: 18px; margin-top: .1rem; fill: white; }
+.loading-note strong { font-weight: 400; }
+.loading-note-icon { width: 12px; height: 12px; fill: currentColor; }
 @keyframes loading-note-in { from { opacity: 0; transform: translateY(6px); } }
-@media (prefers-reduced-motion: reduce) { .loading-note { animation: none; } }
-/* Short screens (a phone held sideways): keep just the heading so nothing is cut off. */
-@media (max-height: 430px) { .loading-note span { display: none; } }
+@container (max-height: 260px) {
+  .loading-note { padding-top: .25rem; }
+  .star-orbit { max-height: 37cqh; }
+}
 
 /* One-time notice under the game: progress is saved in this browser only. */
 .progress-notice {

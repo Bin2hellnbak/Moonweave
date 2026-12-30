@@ -29,12 +29,12 @@
   <link rel="icon" href="assets/branding/moon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/previews/apple-touch-icon.png">
   <link rel="stylesheet" href="css/styles.css?v=20261230-platforms">
-  <link rel="stylesheet" href="css/unity-player.css?v=center-20261230">
+  <link rel="stylesheet" href="css/unity-player.css?v=orbit-20261230">
   <script src="js/content.js?v=20261230-platforms" defer></script>
   <script src="js/appearance.js?v=20261229-access5" defer></script>
   <script src="js/app.js?v=20261230-platforms" defer></script>
   <script src="js/music.js?v=20261229-access5" defer></script>
-  <script src="js/navigation.js?v=cover-20261230" defer></script>
+  <script src="js/navigation.js?v=orbit-20261230" defer></script>
   <script src="js/seasonal.js?v=20261229-access5" defer></script>
   <script src="js/account.js?v=20261230-platforms" type="module"></script>
 </head>
@@ -102,8 +102,12 @@
           <canvas id="canvas" tabindex="-1"></canvas>
           <div id="loading" class="loading">
             <div class="loading-panel">
-              <p id="status" role="status"></p>
-              <progress id="progress" aria-label="Game loading progress" max="1" value="0"></progress>
+              <progress id="progress" class="sr-only" aria-label="Game loading progress" max="1" value="0"></progress>
+              <canvas class="star-orbit" width="640" height="320" aria-hidden="true"></canvas>
+              <div class="loading-caption">
+                <p id="status" role="status"></p>
+                <span class="loading-percent" aria-hidden="true"></span>
+              </div>
               <button id="retry" type="button" hidden>Try again</button>
             </div>
           </div>

@@ -71,6 +71,24 @@
     page.querySelector('#status').textContent = `Loading ${config.title}…`;
     game = { page, audio, entry };
     const current = game;
+
+    // Reuse the catalogue artwork. Private covers arrive with the authorized session.
+    const { access } = config.webBuild;
+    const loading = page.querySelector('#loading');
+    const showCover = src => {
+      if (!src || game !== current || loading.hidden || access?.signal.aborted) return;
+      const image = new Image();
+      image.className = 'loading-cover';
+      image.alt = '';
+      image.decoding = 'async';
+      image.onload = () => {
+        if (game === current && !loading.hidden && !access?.signal.aborted) loading.prepend(image);
+      };
+      image.src = src;
+    };
+    if (access) access.cover?.then(showCover);
+    else showCover(config.cover || config.screenshots?.[0]?.src);
+
     footer.before(page);
     setView('game', `${config.title} · ${window.MOONWEAVE.name}`);
     window.scrollTo(0, 0);

@@ -29,12 +29,12 @@
   <link rel="icon" href="assets/branding/moon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/previews/apple-touch-icon.png">
   <link rel="stylesheet" href="css/styles.css?v=20261230-platforms">
-  <link rel="stylesheet" href="css/unity-player.css?v=20261229-0138">
+  <link rel="stylesheet" href="css/unity-player.css?v=cover-20261230">
   <script src="js/content.js?v=20261230-platforms" defer></script>
   <script src="js/appearance.js?v=20261229-access5" defer></script>
   <script src="js/app.js?v=20261230-platforms" defer></script>
   <script src="js/music.js?v=20261229-access5" defer></script>
-  <script src="js/navigation.js?v=20261229-access5" defer></script>
+  <script src="js/navigation.js?v=cover-20261230" defer></script>
   <script src="js/seasonal.js?v=20261229-access5" defer></script>
   <script src="js/account.js?v=20261230-platforms" type="module"></script>
 </head>
@@ -101,9 +101,11 @@
         <div id="game" class="game">
           <canvas id="canvas" tabindex="-1"></canvas>
           <div id="loading" class="loading">
-            <p id="status" role="status"></p>
-            <progress id="progress" aria-label="Game loading progress" max="1" value="0"></progress>
-            <button id="retry" type="button" hidden>Try again</button>
+            <div class="loading-panel">
+              <p id="status" role="status"></p>
+              <progress id="progress" aria-label="Game loading progress" max="1" value="0"></progress>
+              <button id="retry" type="button" hidden>Try again</button>
+            </div>
           </div>
         </div>
         <p id="warning" class="warning" role="status" hidden></p>

@@ -245,7 +245,8 @@ window.addEventListener('pagehide', () => void flushAllCloudSaves());
 // ---------- Sign in, sign out and delete ----------
 
 // Only Firebase decides who can read a playtest. No private games are in content.js.
-const testId = 'round1';
+const playtestLinks = new Map([['round1', '#playtest'], ['round2', '#playtest-2']]);
+const isPlaytestLink = () => [...playtestLinks.values()].includes(location.hash);
 // The private player needs Web Crypto. Upgrade only a playtest link or an invited
 // account on the home screen. Never interrupt a running game or copy sign-in data.
 function needsSecureSite() {
@@ -253,7 +254,7 @@ function needsSecureSite() {
 }
 function openSecureSite() {
   const target = new URL('https://moonweave.net/?secure=5');
-  target.hash = location.hash === '#playtest' ? 'playtest' : 'games';
+  target.hash = isPlaytestLink() ? location.hash : 'games';
   location.replace(target.href);
 }
 let session;
@@ -262,7 +263,7 @@ function accessStatus(text, retry = false) {
   document.querySelector('#access-check')?.remove();
   if (!text) return;
   const params = new URL(location.href).searchParams;
-  if (!params.has('secure') && !(location.hash === '#playtest' && params.has('check'))) return;
+  if (!params.has('secure') && !(isPlaytestLink() && params.has('check'))) return;
   const row = document.createElement('p');
   row.id = 'access-check';
   row.setAttribute('role', 'status');
@@ -276,32 +277,42 @@ function accessStatus(text, retry = false) {
   }
   document.querySelector('#game-filters')?.before(row);
 }
-window.addEventListener('online', () => {
-  if (session?.signal.reason === 'network' && user) refreshAccess(user);
-});
-function refreshAccess(next, attempt = 0) {
+function refreshAccess(next) {
   session?.abort();
   session = undefined;
   if (!next) {
     accessStatus('Sign in with the account you used for this link.');
     return;
   }
-  const controller = new AbortController();
-  session = controller;
+  const parent = session = new AbortController();
   accessStatus('Checking your account…');
-  startPlaytest(next, controller).catch(() => {
-    if (controller.signal.aborted || session !== controller) return;
-    controller.abort('network');
-    if (attempt < 2) {
-      setTimeout(() => {
-        if (session === controller && user?.uid === next.uid) refreshAccess(next, attempt + 1);
-      }, 900 * (attempt + 1));
-    } else {
-      accessStatus('Couldn’t check your account. Check your connection and retry.', true);
+  // Each invitation has its own listener, retries and lifetime. A revoked invitation
+  // should never remove another card or tear down a different running player.
+  for (const [testId, hash] of playtestLinks) {
+    const status = (...args) => {
+      if (location.hash === hash || (!isPlaytestLink() && testId === 'round1')) accessStatus(...args);
+    };
+    function connect(attempt = 0) {
+      if (parent.signal.aborted || user?.uid !== next.uid) return;
+      const controller = new AbortController();
+      const stop = () => controller.abort(parent.signal.reason);
+      parent.signal.addEventListener('abort', stop, { once: true });
+      controller.signal.addEventListener('abort', () => parent.signal.removeEventListener('abort', stop), { once: true });
+      startPlaytest(next, controller, testId, hash, status).catch(() => {
+        if (controller.signal.aborted) return;
+        controller.abort('network');
+        if (attempt < 2) {
+          setTimeout(() => connect(attempt + 1), 900 * (attempt + 1));
+        } else {
+          status('Couldn’t check your account. Check your connection and retry.', true);
+          window.addEventListener('online', () => connect(), { once: true, signal: parent.signal });
+        }
+      });
     }
-  });
+    connect();
+  }
 }
-async function startPlaytest(player, controller) {
+async function startPlaytest(player, controller, testId, hash, status) {
   const { signal } = controller;
   const uid = player.uid;
   const { api, db } = await getFirestore();
@@ -315,7 +326,7 @@ async function startPlaytest(player, controller) {
   const invitation = await api.getDocFromServer(membership);
   check();
   if (!invitation.exists()) {
-    accessStatus('This link isn’t available for the signed-in account (ID ending in ' + uid.slice(-4) + ').', true);
+    status('This link isn’t available for the signed-in account (ID ending in ' + uid.slice(-4) + ').', true);
     return;
   }
   if (needsSecureSite()) {
@@ -323,7 +334,7 @@ async function startPlaytest(player, controller) {
       if (document.documentElement.dataset.view === 'game' || signal.aborted) return;
       await switching;
       await flushAllCloudSaves();
-      if (session === controller && !signal.aborted && firebase.auth.currentUser?.uid === uid &&
+      if (!signal.aborted && firebase.auth.currentUser?.uid === uid &&
           document.documentElement.dataset.view !== 'game') openSecureSite();
     };
     document.addEventListener('moonweave:viewchange', upgrade, { signal });
@@ -420,14 +431,15 @@ async function startPlaytest(player, controller) {
       'Mobile', 'Desktop'
     ];
   }
-  game.url = './#playtest';
+  game.url = './' + hash;
   game.webBuild.access = { file, signal, cover };
   const boards = map => {
     check();
     if (!maps.includes(map)) throw new Error('Invalid board');
     return api.collection(root, 'boards', String(1 + maps.indexOf(map)), 'players');
   };
-  window.Moonweave[bridge] = {
+  const hasBoards = testId === 'round1' && bridge && Array.isArray(maps);
+  if (hasBoards) window.Moonweave[bridge] = {
     async submit(map, score) {
       if (!Number.isInteger(score) || score <= 0 || score > 2147483647) throw new Error('Invalid score');
       const ref = api.doc(boards(map), uid);
@@ -457,10 +469,10 @@ async function startPlaytest(player, controller) {
     }
   };
   signal.addEventListener('abort', () => {
-    delete window.Moonweave[bridge];
+    if (hasBoards) delete window.Moonweave[bridge];
     URL.revokeObjectURL(game.cover);
   }, { once: true });
-  accessStatus('');
+  status('');
   document.dispatchEvent(new CustomEvent('moonweave:catalogue', { detail: game }));
 }
 window.addEventListener('pageshow', event => {
@@ -575,11 +587,11 @@ async function deleteAccount(password) {
   pendingCloud.forEach(pending => clearTimeout(pending.timer));
   pendingCloud.clear();
   const { api, db } = await getFirestore();
-  const playtest = api.doc(db, 'playtests', testId);
+  const playtest = api.doc(db, 'playtests', 'round1');
   session?.abort('delete');
   const cleanup = api.writeBatch(db);
   for (let n = 1; n <= 5; n++) cleanup.delete(api.doc(playtest, 'boards', String(n), 'players', uid));
-  cleanup.delete(api.doc(playtest, 'members', uid));
+  for (const id of playtestLinks.keys()) cleanup.delete(api.doc(db, 'playtests', id, 'members', uid));
   await cleanup.commit();
   const saves = await api.getDocs(api.collection(db, 'users', uid, 'saves'));
   await Promise.all(saves.docs.map(save => api.deleteDoc(save.ref)));
@@ -1104,7 +1116,7 @@ document.addEventListener('keydown', event => {
 
 const startHint = readHint();
 render(startHint && { username: startHint.username, picture: startHint.picture, photoURL: startHint.photoURL });
-if (needsSecureSite() && location.hash === '#playtest') openSecureSite();
+if (needsSecureSite() && isPlaytestLink()) openSecureSite();
 else loadFirebase().catch(error => {
   console.warn('Moonweave: sign-in is unavailable, so progress is saved on this device only.', error);
   resolveReady();

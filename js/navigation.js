@@ -113,12 +113,12 @@
     else window.scrollTo(0, restoreScroll ? homeScroll : 0);
   }
 
-  let preview;
+  const previews = new Map();
   document.addEventListener('moonweave:catalogue', ({ detail: config }) => {
     const entry = { config, url: new URL(config.url, homeUrl) };
-    preview = entry;
+    previews.set(entry.url.hash, entry);
     config.webBuild.access.signal.addEventListener('abort', () => {
-      if (preview === entry) preview = undefined;
+      if (previews.get(entry.url.hash) === entry) previews.delete(entry.url.hash);
       if (game?.entry !== entry) return;
       history.replaceState(null, '', homeUrl);
       showHome(false);
@@ -128,8 +128,8 @@
   });
 
   function findGame(url) {
-    if (preview && url.origin === preview.url.origin && url.pathname === preview.url.pathname &&
-        url.hash === preview.url.hash) return preview;
+    const preview = previews.get(url.hash);
+    if (preview && url.origin === preview.url.origin && url.pathname === preview.url.pathname) return preview;
     return hostedGames.find(game => url.origin === game.url.origin &&
       url.pathname.replace(/\/$/, '') === game.url.pathname.replace(/\/$/, ''));
   }

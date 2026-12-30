@@ -31,6 +31,12 @@ detailsDialog.addEventListener('close', () => {
 const renderedGames = [];
 const genreLabels = new Map((config.genreTags || []).map(label => [label.toLowerCase(), label]));
 function element(tag, className, text) { const node = document.createElement(tag); node.className = className; if (text) node.textContent = text; return node; }
+// Keep the 16:9 frame, but don't paint a missing image icon or alt text.
+function waitForArtwork(image) {
+  image.hidden = true;
+  image.addEventListener('load', () => { image.hidden = false; }, { once: true });
+}
+
 function addGameCard(game) {
   const url = new URL(game.url, document.baseURI);
   if (!['https:', 'http:'].includes(url.protocol)) return;
@@ -48,6 +54,7 @@ function addGameCard(game) {
   const images = screenshots.map((shot, index) => {
     const image = element('img', 'cover-image' + (screenshots.length > 1 ? ' slideshow-slide' + (index === 0 ? ' is-active' : '') : ''));
     if (shot.src) image.src = shot.src;
+    else waitForArtwork(image);
     image.alt = shot.alt; image.width = 1280; image.height = 720;
     image.decoding = 'async';
     image.setAttribute('aria-hidden', String(index !== 0));
@@ -85,6 +92,8 @@ function addGameCard(game) {
     if (game.showPlatformBadge !== false) preview.append(element('span', 'cover-label', game.platform));
     const slides = [...preview.querySelectorAll('.cover-image')];
     slides.forEach((image, index) => {
+      // Cloning copies the hidden flag but not the load listener.
+      if (image.hidden) waitForArtwork(image);
       image.style.transform = '';
       image.classList.remove('is-adjacent');
       image.classList.toggle('is-active', index === 0 && slides.length > 1);
@@ -554,7 +563,7 @@ function createSlideshow(card, cover, images, title, canPlay = () => true) {
 
   function schedule() {
     clearTimeout(timer);
-    if (!canPlay() || reducedMotion.matches || document.hidden || card.hidden || gesture?.dragging) return;
+    if (images[0].hidden || !canPlay() || reducedMotion.matches || document.hidden || card.hidden || gesture?.dragging) return;
     timer = setTimeout(() => {
       show(neighbor(1));
       schedule();
@@ -683,6 +692,8 @@ function createSlideshow(card, cover, images, title, canPlay = () => true) {
     }
     schedule();
   }
+  // Start the first autoplay interval only once the session cover is visible.
+  if (images[0].hidden) images[0].addEventListener('load', schedule, { once: true });
   reducedMotion.addEventListener('change', refresh);
   document.addEventListener('visibilitychange', refresh);
   card.addEventListener('slideshowvisibilitychange', refresh);
@@ -691,6 +702,7 @@ function createSlideshow(card, cover, images, title, canPlay = () => true) {
     gesture = null;
     resetSlide();
     clearTimeout(timer);
+    images[0].removeEventListener('load', schedule);
     reducedMotion.removeEventListener('change', refresh);
     document.removeEventListener('visibilitychange', refresh);
     card.removeEventListener('slideshowvisibilitychange', refresh);

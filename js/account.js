@@ -413,7 +413,7 @@ async function startPlaytest(player, controller, testId, hash, status) {
     return pieces.length === 1 ? pieces[0] : new Blob(pieces);
   }
   // A slow image should never block navigation or hide an authorized card.
-  game.cover = new URL('assets/avatars/gamepad.webp', document.baseURI).href;
+  game.cover = null;
   const cover = file('cover.jpg').catch(async error => {
     check();
     if (!globalThis.crypto?.subtle) throw error;
@@ -470,7 +470,7 @@ async function startPlaytest(player, controller, testId, hash, status) {
   };
   signal.addEventListener('abort', () => {
     if (hasBoards) delete window.Moonweave[bridge];
-    URL.revokeObjectURL(game.cover);
+    if (game.cover) URL.revokeObjectURL(game.cover);
   }, { once: true });
   status('');
   document.dispatchEvent(new CustomEvent('moonweave:catalogue', { detail: game }));

@@ -18,7 +18,7 @@ window.MOONWEAVE = {
         players: '2–6 players online, or 1 player against 1–5 bots',
         credit: 'Mr Pockets designed the rules and created most of the artwork for the Molopony board.'
       },
-      tags: ['Board game', 'Multiplayer', 'Mobile'],
+      tags: ['Board game', 'Multiplayer', 'Mobile', 'Desktop'],
       platform: 'Web browser',
       showPlatformBadge: false,
       cover: 'assets/games/molopony/molopony-key-art.jpg?v=20261229-full-bleed',
@@ -49,7 +49,7 @@ window.MOONWEAVE = {
         description: 'Aim and flick to throw your darts. Finish on a double in 301 or 501, close out 15 through 20 and the bull in Cricket, or go from 1 to 20 in order and finish on the bull in Around the Clock.',
         players: '2 players online, or 1 player against a bot'
       },
-      tags: ['Sports', 'Multiplayer', 'Mobile'],
+      tags: ['Sports', 'Multiplayer', 'Mobile', 'Desktop'],
       platform: 'Web browser',
       cover: 'assets/games/darts-together/darts-together-cover.webp?v=20261228-a1',
       screenshots: [

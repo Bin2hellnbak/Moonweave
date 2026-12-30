@@ -53,7 +53,6 @@ function addGameCard(game) {
     cover.append(image);
     return image;
   });
-  if (game.showPlatformBadge !== false) cover.append(element('span', 'cover-label', game.platform));
   const body = element('div', 'game-body');
   body.append(element('h3', 'game-title', game.title), element('p', 'game-description', game.description));
   const tagValues = Array.isArray(game.tags) ? game.tags : (game.category ? [game.category] : []);
@@ -62,12 +61,6 @@ function addGameCard(game) {
     .map(tag => tag.trim())
     .filter(Boolean)
     .map(tag => genreLabels.get(tag.toLowerCase()) || tag))];
-  if (tags.length) {
-    const tagList = element('ul', 'game-tags');
-    tagList.setAttribute('aria-label', `${game.title} tags`);
-    tags.forEach(tag => tagList.append(element('li', 'game-tag', tag)));
-    body.append(tagList);
-  }
   const actions = element('div', 'game-actions');
   const details = element('button', 'details-button', 'About');
   details.type = 'button';
@@ -87,6 +80,7 @@ function addGameCard(game) {
     }
     stopDetailsSlideshow?.();
     const preview = cover.cloneNode(true);
+    if (game.showPlatformBadge !== false) preview.append(element('span', 'cover-label', game.platform));
     const slides = [...preview.querySelectorAll('.cover-image')];
     slides.forEach((image, index) => {
       image.classList.toggle('is-active', index === 0 && slides.length > 1);
@@ -99,8 +93,13 @@ function addGameCard(game) {
     play.classList.add('details-play');
     play.addEventListener('click', () => detailsDialog.close());
     detailsDialog.querySelector('.details-play-slot').replaceChildren(play);
-    const tagList = body.querySelector('.game-tags');
-    detailsTags.replaceChildren(...(tagList ? [tagList.cloneNode(true)] : []));
+    detailsTags.replaceChildren();
+    if (tags.length) {
+      const tagList = element('ul', 'game-tags');
+      tagList.setAttribute('aria-label', `${game.title} tags`);
+      tags.forEach(tag => tagList.append(element('li', 'game-tag', tag)));
+      detailsTags.append(tagList);
+    }
     stopDetailsSlideshow = slides.length > 1
       ? createSlideshow(detailsMedia, preview, slides, game.title)
       : undefined;

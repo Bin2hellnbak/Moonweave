@@ -413,6 +413,13 @@ async function startPlaytest(player, controller) {
     game.cover = URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' }));
     return game.cover;
   }).catch(() => null);
+  if (testId === 'round1') {
+    const tags = Array.isArray(game.tags) ? game.tags : [game.category];
+    game.tags = [
+      ...tags.filter(tag => typeof tag === 'string' && !/^(mobile|desktop)$/i.test(tag.trim())),
+      'Mobile', 'Desktop'
+    ];
+  }
   game.url = './#playtest';
   game.webBuild.access = { file, signal, cover };
   const boards = map => {

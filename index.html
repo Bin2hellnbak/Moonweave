@@ -28,13 +28,14 @@
   <title>Moonweave · A little space for games</title>
   <link rel="icon" href="assets/branding/moon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/previews/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/styles.css?v=20261230-platforms">
+  <link rel="stylesheet" href="css/styles.css?v=home-orbit-20261230">
   <link rel="stylesheet" href="css/unity-player.css?v=orbit-20261230">
   <script src="js/content.js?v=20261230-dark-gallery" defer></script>
   <script src="js/appearance.js?v=20261229-access5" defer></script>
   <script src="js/app.js?v=20261230-platforms" defer></script>
   <script src="js/music.js?v=20261229-access5" defer></script>
-  <script src="js/navigation.js?v=invites-20261230" defer></script>
+  <script src="js/star-orbit.js?v=home-orbit-20261230" defer></script>
+  <script src="js/navigation.js?v=home-orbit-20261230" defer></script>
   <script src="js/seasonal.js?v=20261229-access5" defer></script>
   <script src="js/account.js?v=invites-20261230" type="module"></script>
 </head>
@@ -66,7 +67,7 @@
       </section>
     </header>
     <main id="home-page">
-      <section class="intro" aria-labelledby="page-title"><h1 id="page-title">Find your next <em>escape.</em></h1><p id="site-intro">A growing collection of games, made to be played.</p><div class="orbit-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="planet"></div><span class="star star-one">✦</span><span class="star star-two">+</span><span class="star star-three">✦</span></div></section>
+      <section class="intro" aria-labelledby="page-title"><h1 id="page-title">Find your next <em>escape.</em></h1><p id="site-intro">A growing collection of games, made to be played.</p><div class="orbit-art" aria-hidden="true"><canvas width="640" height="320"></canvas></div></section>
       <section class="collection" id="games" aria-label="Games"><div class="filter-row" id="game-filters" role="group" aria-label="Filter games by tag"><button class="game-filter" type="button" aria-pressed="true" aria-controls="game-grid">All games <span id="filter-count">2</span></button></div><p class="sr-only" id="filter-status" role="status"></p><div class="game-grid" id="game-grid"></div><noscript><p>Play <a href="games/molopony/">Molopony on Moonweave</a>. Play <a href="games/darts-together/">Darts Together! on Moonweave</a>. Enable JavaScript to see the full collection.</p></noscript></section>
       <section class="other-sites" id="other-sites" aria-labelledby="other-sites-title">
         <div class="other-sites-heading"><span class="other-sites-kicker">BEYOND MOONWEAVE</span><h2 id="other-sites-title">More worlds to play in.</h2><p>Take a little detour. Discover other places making room for play.</p></div>
